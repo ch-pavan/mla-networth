@@ -12,6 +12,7 @@ import {
   pcMatchKey,
   toMapStateName,
 } from "../../lib/geo-names";
+import { fetchJson, keptJson } from "../../lib/fetch-json";
 import { formatRupees } from "../../lib/format-money";
 import { publicUrl } from "../../lib/public-url";
 
@@ -78,8 +79,25 @@ const MAP_COLORS = ["#d9e4dc", "#b8d5c5", "#edcf91", "#e68b4f", "#bd4a20"];
 const STATE_LABEL_TREATMENTS: Record<string, { label?: string; dx?: number; dy?: number }> = {
   Bihar: { dx: -8, dy: -7 },
   Jharkhand: { dx: -18, dy: 7 },
+  Kerala: { dx: -20, dy: 4 },
+  "Tamil Nadu": { dx: 8, dy: 0 },
   "West Bengal": { label: "W. Bengal", dx: 22, dy: 18 },
 };
+
+const STATES_FILE = publicUrl("/data/geo/india-states.json");
+const WHOLE_FRAME = "0 0 900 760";
+
+type Bounds = [[number, number], [number, number]];
+
+/** A drawing frame that fits the regions closely, so narrow screens show all of them at the largest size. */
+function frameAround(bounds: Bounds[]): string {
+  if (!bounds.length) return WHOLE_FRAME;
+  const left = Math.min(...bounds.map(([start]) => start[0])) - 14;
+  const top = Math.min(...bounds.map(([start]) => start[1])) - 14;
+  const right = Math.max(...bounds.map(([, end]) => end[0])) + 14;
+  const bottom = Math.max(...bounds.map(([, end]) => end[1])) + 14;
+  return [left, top, right - left, bottom - top].map((value) => Math.round(value)).join(" ");
+}
 
 function colorScale(values: number[]) {
   const finite = values.filter((v) => Number.isFinite(v) && v > 0);
@@ -115,7 +133,7 @@ export default function IndiaMap({
   onSelectState,
   onSelectSeat,
 }: Props) {
-  const [statesTopo, setStatesTopo] = useState<Topology | null>(null);
+  const [statesTopo, setStatesTopo] = useState(() => keptJson<Topology>(STATES_FILE));
   const [seatLayer, setSeatLayer] = useState<{ key: string; topology?: Topology; error?: string } | null>(null);
   const [acIndex, setAcIndex] = useState<AcIndex | null>(null);
   const [pcIndex, setPcIndex] = useState<PcIndex | null>(null);
@@ -131,10 +149,7 @@ export default function IndiaMap({
   useEffect(() => {
     const controller = new AbortController();
     void Promise.all([
-      fetch(publicUrl("/data/geo/india-states.json"), { signal: controller.signal }).then((r) => {
-        if (!r.ok) throw new Error(`States map failed (${r.status})`);
-        return r.json();
-      }),
+      fetchJson<Topology>(STATES_FILE, controller.signal, true),
       fetch(publicUrl("/data/geo/ac-index.json"), { signal: controller.signal }).then((r) => {
         if (!r.ok) throw new Error(`AC index failed (${r.status})`);
         return r.json();
@@ -153,7 +168,7 @@ export default function IndiaMap({
       }),
     ])
       .then(([topo, ac, acMatches, pc, pcMatches]) => {
-        setStatesTopo(topo as Topology);
+        setStatesTopo(topo);
         setAcIndex(ac as AcIndex);
         setAcMatchIndex(acMatches as MatchIndex);
         setPcIndex(pc as PcIndex);
@@ -278,6 +293,7 @@ export default function IndiaMap({
         knownCount: agg?.knownCount ?? 0,
         centroid: path.centroid(f),
         area: path.area(f),
+        bounds: path.bounds(f),
         label: labelTreatment?.label ?? mapState.replace(" and ", " & "),
         labelDx: labelTreatment?.dx ?? 0,
         labelDy: labelTreatment?.dy ?? 0,
@@ -307,6 +323,7 @@ export default function IndiaMap({
           id: `${rawName}-${i}`,
           name: rawName,
           d: path(f) ?? "",
+          bounds: path.bounds(f),
           seat,
           fill: seat?.assets != null ? seatFill(seat.assets) : "url(#mapUnknown)",
         }];
@@ -332,6 +349,7 @@ export default function IndiaMap({
           id: `${rawName}-${i}`,
           name: rawName,
           d: path(f) ?? "",
+          bounds: path.bounds(f),
           seat,
           fill: seat?.assets != null ? seatFill(seat.assets) : "url(#mapUnknown)",
         };
@@ -340,6 +358,8 @@ export default function IndiaMap({
 
     return [];
   }, [loadedSeatTopology, pcIndex, acIndex, activeState, showSeatLayer, mapView, seatLookup, seatFill]);
+
+  const frame = useMemo(() => frameAround((showSeatLayer ? seatPaths : indiaPaths).map((p) => p.bounds)), [showSeatLayer, seatPaths, indiaPaths]);
 
   const unitLabel = mapView === "lok_sabha" ? "Lok Sabha MPs" : mapView === "rajya_sabha" ? "Rajya Sabha MPs" : mapView === "assembly" ? "sitting MLAs" : "records";
   const drillHint = mapView === "assembly"
@@ -402,7 +422,7 @@ export default function IndiaMap({
 
       <div className="mapSvgFrame">
       <svg
-        viewBox="0 0 900 760"
+        viewBox={frame}
         role="group"
         aria-label={activeState ? `${activeState} declared asset map` : "India state declared asset map"}
         aria-describedby="map-accessibility-hint"
@@ -462,7 +482,7 @@ export default function IndiaMap({
         {(!showSeatLayer || mapView === "rajya_sabha" || mapView === "aggregate") && indiaPaths
           .filter((p) => p.hasData && p.area > 1250 && Number.isFinite(p.centroid[0]) && Number.isFinite(p.centroid[1]))
           .map((p) => (
-            <text key={`${p.id}-label`} x={p.centroid[0] + p.labelDx} y={p.centroid[1] + p.labelDy} textAnchor="middle" className="mapStateLabel" aria-hidden="true">
+            <text key={`${p.id}-label`} x={p.centroid[0] + p.labelDx} y={p.centroid[1] + p.labelDy} textAnchor="middle" className={p.area > 4500 ? "mapStateLabel" : "mapStateLabel small"} aria-hidden="true">
               {p.label}
             </text>
           ))}

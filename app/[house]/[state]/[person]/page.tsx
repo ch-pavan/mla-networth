@@ -81,7 +81,7 @@ export default async function PersonPage({ params }: Props) {
   ];
 
   return (
-    <><a className="skipLink" href="#main-content">Skip to public record</a><SiteHeader />
+    <><a className="skipLink" href="#main-content">Skip to public record</a><SiteHeader section={`/${house}`} />
       <main className="personPage profilePage" id="main-content">
         <JsonLd graph={[
           breadcrumbs([...trail, { name: person.name, path: url }]),

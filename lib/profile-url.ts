@@ -38,3 +38,8 @@ export function profileSlug({ chamber, name, constituency }: ProfileKey): string
 export function profilePath(key: ProfileKey): string {
   return `${statePath(key.chamber, key.state)}/${profileSlug(key)}`;
 }
+
+/** For one election: which candidates now have an MLA or MP page. `latest` marks the affidavit that page is based on. */
+export type MemberLinks = Record<string, { path: string; latest: boolean }>;
+
+export const memberLinksUrl = (electionFolder: string) => `/member-links/${electionFolder.toLowerCase()}.json`;

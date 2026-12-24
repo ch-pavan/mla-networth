@@ -79,6 +79,7 @@ const requiredFiles = [
   "data/geo/pc-index.json",
   "data/geo/pc-match-index.json",
   "data/geo/pc/india.json",
+  "favicon.ico",
   "favicon.svg",
   "og.png",
 ];

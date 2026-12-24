@@ -4,6 +4,8 @@ import Link from "next/link";
 import { SiteHeader } from "../components/SiteChrome";
 import { useEffect, useState } from "react";
 import { availableMoney, declaredNetWorth, formatRupees as money, type MoneyStatus } from "../../lib/format-money";
+import { fetchJson } from "../../lib/fetch-json";
+import { memberLinksUrl, type MemberLinks } from "../../lib/profile-url";
 import { publicUrl } from "../../lib/public-url";
 
 type Candidate = {
@@ -21,14 +23,11 @@ type Profile = {
   electionDate?:string|null;electionType?:string;recordId:string;
 };
 const initials=(name:string)=>name.split(/\s+/).filter(x=>x.length>1).slice(0,2).map(x=>x[0]).join("");
-async function fetchJson<T>(url:string,signal:AbortSignal):Promise<T>{
-  const response=await fetch(url,{signal});
-  if(!response.ok)throw new Error(`Record request failed (${response.status})`);
-  return response.json() as Promise<T>;
-}
+const memberTitle=(path:string)=>path.startsWith("/mla/")?"MLA":path.startsWith("/lok-sabha/")?"Lok Sabha MP":"Rajya Sabha MP";
 
 export default function PersonPage(){
   const [profile,setProfile]=useState<Profile|null>(null);
+  const [memberPath,setMemberPath]=useState<string|null>(null);
   const [error,setError]=useState("");
 
   useEffect(()=>{
@@ -49,6 +48,8 @@ export default function PersonPage(){
         const assets=availableMoney(person.assets,person.assetsStatus);
         const liabilities=availableMoney(person.liabilities,person.liabilitiesStatus);
         setProfile({name:person.name,state:election.state,year:recordYear,constituency:person.baseConstituency||person.constituency,party:person.party,assets,liabilities,criminalCases:person.criminalCases,education:person.education,sourceUrl:person.candidateUrl,electionDate:person.electionDate,electionType:person.electionType,recordId:`${election.electionFolder}/${person.candidateId}`});
+        const links=await fetchJson<MemberLinks>(publicUrl(memberLinksUrl(election.electionFolder)),controller.signal).catch(()=>null);
+        if(!controller.signal.aborted)setMemberPath(links?.[id]?.path??null);
         return;
       }
 
@@ -72,6 +73,7 @@ export default function PersonPage(){
       <section className="personContent">
         <div className="personMain">
           <div className="personMetrics"><article><small>DECLARED ASSETS</small><b>{money(profile.assets)}</b></article><article><small>LIABILITIES</small><b>{money(profile.liabilities)}</b></article><article><small>CRIMINAL CASES</small><b>{profile.criminalCases??"Unavailable"}</b></article></div>
+          {memberPath&&<p className="memberLink">{profile.name} is a sitting {memberTitle(memberPath)}. <Link href={memberPath}>Open the full record with past affidavits</Link></p>}
           <p className="singleRecord">Only the selected candidate affidavit is shown; same-name records are not combined.</p>
         </div>
         <aside className="personFacts"><span>RECORD DETAILS</span><dl><div><dt>Election year</dt><dd>{profile.year}</dd></div>{profile.electionDate&&<div><dt>Election date</dt><dd><time dateTime={profile.electionDate}>{profile.electionDate}</time></dd></div>}{profile.electionType&&<div><dt>Election type</dt><dd>{profile.electionType}</dd></div>}<div><dt>State / UT</dt><dd>{profile.state}</dd></div><div><dt>Constituency</dt><dd>{profile.constituency}</dd></div><div><dt>Party</dt><dd>{profile.party}</dd></div><div><dt>Education</dt><dd>{profile.education||"Not declared"}</dd></div><div><dt>NetaWorth record</dt><dd>{profile.recordId}</dd></div></dl><a href={profile.sourceUrl} target="_blank" rel="noreferrer">Verify source affidavit ↗</a><p>These are self-declared figures, not independently audited market wealth. This profile shows only the selected affidavit; same-name records from other elections are not treated as the same person.</p></aside>

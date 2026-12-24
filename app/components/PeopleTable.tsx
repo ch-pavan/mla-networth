@@ -1,4 +1,5 @@
 import Link from "next/link";
+import LinkRows from "./LinkRows";
 import { formatRupees } from "../../lib/format-money";
 import { seatName, type HouseSegment, type Profile } from "../../lib/profiles";
 
@@ -15,7 +16,7 @@ export default function PeopleTable({ house, rows, showState = false }: { house:
     <div className={hasPlace ? "listTable withPlace" : "listTable"}>
       <table>
         <thead><tr><th>Rank</th><th>Name</th>{hasPlace && <th>{hasSeat ? "Constituency" : "State"}</th>}<th>Declared assets</th><th>Liabilities</th><th>Criminal cases</th></tr></thead>
-        <tbody>
+        <LinkRows>
           {rows.map((row, position) => (
             <tr key={`${row.stateSlug}/${row.slug}`}>
               <td className="muted">{position + 1}</td>
@@ -26,7 +27,7 @@ export default function PeopleTable({ house, rows, showState = false }: { house:
               <td>{row.cases ?? "Not listed"}</td>
             </tr>
           ))}
-        </tbody>
+        </LinkRows>
       </table>
     </div>
   );

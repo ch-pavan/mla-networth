@@ -43,7 +43,7 @@ export default async function StatePage({ params }: Props) {
   const otherHouses = HOUSE_SEGMENTS.filter((other) => other !== house && statesFor(other).some((entry) => entry.slug === slug));
 
   return (
-    <><a className="skipLink" href="#main-content">Skip to the list</a><SiteHeader />
+    <><a className="skipLink" href="#main-content">Skip to the list</a><SiteHeader section={`/${house}`} />
       <main className="listPage" id="main-content">
         <JsonLd graph={[breadcrumbs([...trail, { name: state, path: `/${house}/${slug}` }])]} />
         <section className="listHero">

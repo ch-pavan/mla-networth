@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { SiteHeader } from "../components/SiteChrome";
 import { pageMetadata } from "../../lib/page-metadata";
 
 export const metadata: Metadata = pageMetadata({
@@ -12,16 +12,7 @@ export const metadata: Metadata = pageMetadata({
 export default function AboutPage() {
   return (
     <><a className="skipLink" href="#main-content">Skip to project information</a><main className="infoPage" id="main-content">
-      <header className="topbar personNav">
-        <Link className="brand" href="/" aria-label="NetaWorth home">
-          <span className="brandMark">न</span><span>NETA<strong>WORTH</strong></span>
-        </Link>
-        <nav aria-label="Primary" className="mapPageNav">
-          <Link href="/">Database</Link>
-          <Link href="/map">Map</Link>
-          <Link href="/about" aria-current="page">About</Link>
-        </nav>
-      </header>
+      <SiteHeader />
 
       <section className="infoHero">
         <span className="sectionNo">ABOUT THE LEDGER</span>

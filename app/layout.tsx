@@ -44,8 +44,10 @@ export const metadata: Metadata = {
   publisher: SITE_NAME,
   category: "politics",
   icons: {
-    icon: new URL("favicon.svg", pageRoot),
-    shortcut: new URL("favicon.svg", pageRoot),
+    icon: [
+      { url: new URL("favicon.ico", pageRoot), sizes: "48x48" },
+      { url: new URL("favicon.svg", pageRoot), type: "image/svg+xml" },
+    ],
   },
   openGraph: {
     type: "website",

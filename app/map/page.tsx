@@ -1,12 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 import IndiaMap, { type MapView, type SeatRow, type StateAggregate } from "../components/IndiaMap";
 import { SiteHeader } from "../components/SiteChrome";
-import { toMapStateName } from "../../lib/geo-names";
+import { fetchJson, keptJson } from "../../lib/fetch-json";
+import { seatName, toMapStateName } from "../../lib/geo-names";
 import { formatRupees } from "../../lib/format-money";
-import { profilePath } from "../../lib/profile-url";
+import { HOUSE_SEGMENT, profilePath, type House } from "../../lib/profile-url";
 import { publicUrl } from "../../lib/public-url";
+import { HOUSE_BADGE } from "../../lib/representatives";
+import { useUrlState } from "../../lib/url-state";
 
 type AdrRecord = {
   rank: number;
@@ -27,9 +32,11 @@ type AdrSnapshot = {
 
 type ChamberSeat = SeatRow & { chamber: "assembly" | "lok_sabha" | "rajya_sabha" };
 
-function seatHref(seat: ChamberSeat): string {
-  return publicUrl(profilePath(seat));
-}
+const FILES = {
+  mla: publicUrl("/data/adr-sitting-mlas.json"),
+  ls: publicUrl("/data/lok-sabha-sitting-mps.json"),
+  rs: publicUrl("/data/rajya-sabha-sitting-mps.json"),
+};
 
 function recordsToSeats(
   records: AdrRecord[] | undefined,
@@ -96,28 +103,23 @@ function buildAggregates(seatsByState: Record<string, ChamberSeat[]>, withBreakd
 }
 
 export default function MapPage() {
-  const [mlaSnapshot, setMlaSnapshot] = useState<AdrSnapshot | null>(null);
-  const [lsSnapshot, setLsSnapshot] = useState<AdrSnapshot | null>(null);
-  const [rsSnapshot, setRsSnapshot] = useState<AdrSnapshot | null>(null);
+  const router = useRouter();
+  const [params, setParams] = useUrlState();
+  const mapRef = useRef<HTMLDivElement | null>(null);
+  const listRef = useRef<HTMLElement | null>(null);
+  const [mlaSnapshot, setMlaSnapshot] = useState(() => keptJson<AdrSnapshot>(FILES.mla));
+  const [lsSnapshot, setLsSnapshot] = useState(() => keptJson<AdrSnapshot>(FILES.ls));
+  const [rsSnapshot, setRsSnapshot] = useState(() => keptJson<AdrSnapshot>(FILES.rs));
   const [error, setError] = useState("");
-  const [mapView, setMapView] = useState<MapView>("aggregate");
-  const [activeState, setActiveState] = useState<string | null>(null);
+  const mapView: MapView = (Object.keys(HOUSE_SEGMENT) as House[]).find((house) => HOUSE_SEGMENT[house] === params.get("house")) ?? "aggregate";
+  const activeState = params.get("state");
 
   useEffect(() => {
     const controller = new AbortController();
     void Promise.all([
-      fetch(publicUrl("/data/adr-sitting-mlas.json"), { signal: controller.signal }).then((r) => {
-        if (!r.ok) throw new Error(`MLA snapshot failed (${r.status})`);
-        return r.json() as Promise<AdrSnapshot>;
-      }),
-      fetch(publicUrl("/data/lok-sabha-sitting-mps.json"), { signal: controller.signal }).then((r) => {
-        if (!r.ok) throw new Error(`Lok Sabha snapshot failed (${r.status})`);
-        return r.json() as Promise<AdrSnapshot>;
-      }),
-      fetch(publicUrl("/data/rajya-sabha-sitting-mps.json"), { signal: controller.signal }).then((r) => {
-        if (!r.ok) throw new Error(`Rajya Sabha snapshot failed (${r.status})`);
-        return r.json() as Promise<AdrSnapshot>;
-      }),
+      fetchJson<AdrSnapshot>(FILES.mla, controller.signal, true),
+      fetchJson<AdrSnapshot>(FILES.ls, controller.signal, true),
+      fetchJson<AdrSnapshot>(FILES.rs, controller.signal, true),
     ])
       .then(([mla, ls, rs]) => {
         setMlaSnapshot(mla);
@@ -200,9 +202,15 @@ export default function MapPage() {
           ? mlaSnapshot.meta.recordCount + lsSnapshot.meta.recordCount + rsSnapshot.meta.recordCount
           : undefined;
 
-  const openSeat = (seat: SeatRow) => {
-    window.location.assign(seatHref(seat as ChamberSeat));
+  const setMapView = (view: MapView) => setParams({ house: view === "aggregate" ? null : HOUSE_SEGMENT[view] });
+  /** Opens a state, or all of India. On narrow screens the list sits below the map, so the page moves to the one that changed. */
+  const openState = (state: string | null, view: MapView = mapView) => {
+    setParams({ state, house: view === "aggregate" ? null : HOUSE_SEGMENT[view] }, true);
+    if (!window.matchMedia("(max-width:900px)").matches) return;
+    const changed = state && (view === "aggregate" || view === "rajya_sabha") ? listRef : mapRef;
+    window.requestAnimationFrame(() => changed.current?.scrollIntoView());
   };
+  const openSeat = (seat: SeatRow) => router.push(profilePath(seat as ChamberSeat));
   const displayAssets = (value: number | null) => value === null ? "Not available" : formatRupees(value);
   const selectedAssets = selectedAggregate?.knownCount ? formatRupees(selectedAggregate.totalAssets) : "Not available";
   const nationalAssets = nationalKnownCount ? formatRupees(nationalTotal) : "Not available";
@@ -242,17 +250,20 @@ export default function MapPage() {
         {error && <div className="empty mapPageError" role="alert"><p>{error}</p></div>}
 
         <section className="mapWorkspace">
-          <IndiaMap
-            mapView={mapView}
-            stateAggregates={stateAggregates}
-            seatsByState={seatsByState}
-            activeState={activeState}
-            onSelectState={setActiveState}
-            onSelectSeat={openSeat}
-          />
+          <div className="mapHolder" ref={mapRef}>
+            <IndiaMap
+              mapView={mapView}
+              stateAggregates={stateAggregates}
+              seatsByState={seatsByState}
+              activeState={activeState}
+              onSelectState={openState}
+              onSelectSeat={openSeat}
+            />
+          </div>
 
-          <aside className="mapRanks" aria-label={activeState ? "Seat ranking" : "State ranking"}>
+          <aside className="mapRanks" key={`${mapView}:${activeState}`} ref={listRef} aria-label={activeState ? "Seat ranking" : "State ranking"}>
             <header>
+              {activeState && <button type="button" className="listBack" onClick={() => openState(null)}>← All India</button>}
               <span>{activeState
                 ? mapView === "aggregate"
                   ? "DATASET BREAKDOWN"
@@ -265,60 +276,64 @@ export default function MapPage() {
               <h2>{activeState ? activeState : "Where the pile sits"}</h2>
             </header>
             {activeState && mapView === "aggregate" && selectedAggregate?.byChamber ? (
-              <ol>
-                {([
-                  ["assembly", "State assemblies", selectedAggregate.byChamber.assembly],
-                  ["lok_sabha", "Lok Sabha", selectedAggregate.byChamber.lok_sabha],
-                  ["rajya_sabha", "Rajya Sabha", selectedAggregate.byChamber.rajya_sabha],
-                ] as const).map(([key, label, chamber], index) => (
-                  <li key={key}>
-                    <button type="button" onClick={() => setMapView(key)}>
-                      <span>{String(index + 1).padStart(2, "0")}</span>
-                      <div>
-                        <b>{label}</b>
-                        <small>{chamber.knownCount.toLocaleString("en-IN")} of {chamber.count.toLocaleString("en-IN")} amounts · open map</small>
-                      </div>
-                      <em>{chamber.knownCount ? formatRupees(chamber.totalAssets) : "Not available"}</em>
-                    </button>
-                  </li>
-                ))}
-                {panelSeats.slice(0, 12).map((seat, index) => (
-                  <li key={`${seat.chamber}-${seat.rank}-${seat.constituency}`}>
-                    <button type="button" onClick={() => openSeat(seat)}>
-                      <span>{String(index + 4).padStart(2, "0")}</span>
-                      <div>
-                        <b>{seat.name}</b>
-                        <small>{seat.chamber === "assembly" ? "MLA" : seat.chamber === "lok_sabha" ? "LS" : "RS"} · {seat.constituency} · {seat.party}</small>
-                      </div>
-                      <em>{displayAssets(seat.assets)}</em>
-                    </button>
-                  </li>
-                ))}
-              </ol>
+              <>
+                <ol className="mapHouses">
+                  {([
+                    ["assembly", "State assemblies", selectedAggregate.byChamber.assembly],
+                    ["lok_sabha", "Lok Sabha", selectedAggregate.byChamber.lok_sabha],
+                    ["rajya_sabha", "Rajya Sabha", selectedAggregate.byChamber.rajya_sabha],
+                  ] as const).map(([key, label, chamber]) => (
+                    <li key={key}>
+                      <button type="button" onClick={() => openState(activeState, key)}>
+                        <div>
+                          <b>{label}</b>
+                          <small>{chamber.knownCount.toLocaleString("en-IN")} of {chamber.count.toLocaleString("en-IN")} amounts · open {key === "rajya_sabha" ? "list" : "map"}</small>
+                        </div>
+                        <em>{chamber.knownCount ? formatRupees(chamber.totalAssets) : "Not available"}</em>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+                <h3>Highest declared assets</h3>
+                <ol>
+                  {panelSeats.slice(0, 12).map((seat, index) => (
+                    <li key={`${seat.chamber}-${seat.rank}-${seat.constituency}`}>
+                      <Link href={profilePath(seat)}>
+                        <span>{String(index + 1).padStart(2, "0")}</span>
+                        <div>
+                          <b>{seat.name}</b>
+                          <small>{HOUSE_BADGE[seat.chamber]} · {seatName(seat.constituency)} · {seat.party}</small>
+                        </div>
+                        <em>{displayAssets(seat.assets)}</em>
+                      </Link>
+                    </li>
+                  ))}
+                </ol>
+              </>
             ) : activeState ? (
               panelSeats.length ? <ol>
                 {panelSeats.map((seat, index) => (
                   <li key={`${seat.chamber}-${seat.rank}-${seat.constituency}`}>
-                    <button type="button" onClick={() => openSeat(seat)}>
+                    <Link href={profilePath(seat)}>
                       <span>{String(index + 1).padStart(2, "0")}</span>
                       <div>
-                        <b>{seat.constituency}</b>
+                        <b>{seatName(seat.constituency)}</b>
                         <small>{seat.name} · {seat.party}</small>
                       </div>
                       <em>{displayAssets(seat.assets)}</em>
-                    </button>
+                    </Link>
                   </li>
                 ))}
               </ol> : <div className="mapRanksEmpty">
                 <b>No records in this view</b>
                 <p>{activeState} stays selected while you switch houses.</p>
-                <button type="button" onClick={() => setActiveState(null)}>Return to All India</button>
+                <button type="button" onClick={() => openState(null)}>Return to All India</button>
               </div>
             ) : (
               <ol>
                 {stateAggregates.map((row, index) => (
                   <li key={row.state}>
-                    <button type="button" onClick={() => setActiveState(row.state)}>
+                    <button type="button" onClick={() => openState(row.state)}>
                       <span>{String(index + 1).padStart(2, "0")}</span>
                       <div>
                         <b>{row.state}</b>

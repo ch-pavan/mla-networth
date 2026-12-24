@@ -42,7 +42,7 @@ export default async function HousePage({ params }: Props) {
   const trail = [{ name: "Home", path: "/" }];
 
   return (
-    <><a className="skipLink" href="#main-content">Skip to the list</a><SiteHeader />
+    <><a className="skipLink" href="#main-content">Skip to the list</a><SiteHeader current={`/${house}`} />
       <main className="listPage" id="main-content">
         <JsonLd graph={[breadcrumbs([...trail, { name: plural, path: `/${house}` }])]} />
         <section className="listHero">
