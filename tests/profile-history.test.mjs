@@ -78,7 +78,7 @@ test("excludes comparisons that require identity review", () => {
   assert.deepEqual(history, [{year:2024,assets:300,sourceUrl:"https://adrindia.org/report.pdf"}]);
 });
 
-test("prefers a longer archive trail that still anchors on the current declaration", () => {
+test("uses the checked archive trail when it anchors on the current declaration", () => {
   const history = selectAssetHistory(
     anchor,
     [comparison()],

@@ -10,77 +10,19 @@ import {
   indexRowsByNormalizedName,
   keepProvenRows,
   normalizeArchiveName,
-  normalizeConstituencyLabel,
 } from "./lib/archive-person-history.mjs";
 import {
   createLimiter,
   parseCandidateProfileMoney,
 } from "./lib/archive-generation.mjs";
+import { loadAffidavitRows } from "./lib/affidavit-rows.mjs";
+import { memberKey } from "./lib/person-links.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const outPath = resolve(root, "public/data/sitting-mla-asset-histories.json");
 
 async function readJson(relativePath) {
   return JSON.parse(await readFile(resolve(root, relativePath), "utf8"));
-}
-
-function mapCandidateRow(record, election) {
-  const assets = typeof record.assets === "number"
-    ? record.assets
-    : record.assetsStatus === "nil"
-      ? 0
-      : null;
-  if (assets === null) return null;
-  return {
-    normalizedName: normalizeArchiveName(record.name),
-    name: record.name,
-    party: record.party,
-    year: record.electionYear ?? election.electionYear,
-    assets,
-    sourceUrl: record.candidateUrl,
-    state: election.state === "Lok Sabha" ? (record.state || election.state) : election.state,
-    constituency: record.baseConstituency || record.constituency,
-    chamber: election.state === "Lok Sabha" || record.chamber === "lok_sabha" ? "lok_sabha" : "assembly",
-    electionFolder: election.electionFolder,
-    candidateId: record.candidateId,
-    electionState: election.state,
-  };
-}
-
-function mapWinnerRow(record, chamber) {
-  if (typeof record.assets !== "number") return null;
-  return {
-    normalizedName: normalizeArchiveName(record.name),
-    name: record.name,
-    party: record.party,
-    year: record.electionYear,
-    assets: record.assets,
-    sourceUrl: record.candidateUrl,
-    state: record.state,
-    constituency: record.baseConstituency || record.constituency,
-    chamber,
-    electionFolder: record.electionFolder,
-    candidateId: record.candidateId,
-    electionState: chamber === "lok_sabha" ? "Lok Sabha" : record.state,
-  };
-}
-
-function mapRajyaSabhaArchiveRow(record) {
-  if (typeof record.assets !== "number" || !Number.isFinite(record.year)) return null;
-  return {
-    normalizedName: normalizeArchiveName(record.name),
-    name: record.name,
-    party: record.party,
-    year: record.year,
-    assets: record.assets,
-    sourceUrl: record.candidateUrl,
-    state: record.state,
-    constituency: "Rajya Sabha",
-    chamber: "rajya_sabha",
-    electionFolder: record.electionFolder || "rajsab09aff",
-    candidateId: record.candidateId,
-    electionState: record.state,
-  };
 }
 
 async function enrichMaskedLokSabhaWinners(winnerRecords, neededNames) {
@@ -115,10 +57,16 @@ async function enrichMaskedLokSabhaWinners(winnerRecords, neededNames) {
   return enriched;
 }
 
+function affidavitAnchor(url) {
+  const [, electionFolder, candidateId] = url.match(/myneta\.info\/([^/]+)\/candidate\.php\?candidate_id=(\d+)/) ?? [];
+  return { electionFolder: electionFolder ?? null, candidateId: candidateId ? Number(candidateId) : null, candidateUrl: url };
+}
+
 function buildChamberHistories({
   snapshotRecords,
   resolveAnchor,
   nameIndex,
+  links,
   chamber,
   fallbackSourceUrl,
 }) {
@@ -127,25 +75,33 @@ function buildChamberHistories({
   let singleYear = 0;
   let skippedUnsafe = 0;
   let skippedNoWinner = 0;
+  let unchecked = 0;
 
   for (const record of snapshotRecords) {
     if (typeof record.assets !== "number" || !Number.isFinite(record.electionYear)) continue;
-    const winnerMatch = resolveAnchor(record);
+    const checked = links[memberKey(record)];
+    const winnerMatch = resolveAnchor(record) ?? (checked?.affidavitUrl ? affidavitAnchor(checked.affidavitUrl) : checked?.linked.length ? {} : null);
     if (!winnerMatch) {
       skippedNoWinner += 1;
       continue;
     }
-    let candidacyRows = collectCandidacyRowsForName(nameIndex, record.name);
-    if (chamber === "rajya_sabha") {
-      candidacyRows = candidacyRows.filter((row) => row.chamber === "rajya_sabha");
+    let candidacyRows;
+    if (checked) {
+      const normalizedName = normalizeArchiveName(record.name);
+      candidacyRows = checked.linked.map((row) => ({ ...row, ...affidavitAnchor(row.url), normalizedName, constituency: row.seat, sourceUrl: row.url }));
+    } else {
+      // Someone who joined after the last npm run data:person-links: fall back to matching by name and seat.
+      unchecked += 1;
+      candidacyRows = collectCandidacyRowsForName(nameIndex, record.name);
+      if (chamber === "rajya_sabha") candidacyRows = candidacyRows.filter((row) => row.chamber === "rajya_sabha");
+      candidacyRows = keepProvenRows(candidacyRows, {
+        state: record.state,
+        constituency: record.constituency,
+        // The party on the winning affidavit; the snapshot party can be a later switch.
+        party: winnerMatch.party ?? record.party,
+        chamber,
+      });
     }
-    candidacyRows = keepProvenRows(candidacyRows, {
-      state: record.state,
-      constituency: record.constituency,
-      // The party on the winning affidavit; the snapshot party can be a later switch.
-      party: winnerMatch.party ?? record.party,
-      chamber,
-    });
     const entry = buildSittingHistoryEntry({
       snapshotRecord: record,
       winnerMatch,
@@ -162,6 +118,7 @@ function buildChamberHistories({
     else singleYear += 1;
   }
 
+  if (unchecked) console.warn(`${unchecked} ${chamber} members are not in data/person-links.json. Run npm run data:person-links.`);
   return { out, multiYear, singleYear, skippedUnsafe, skippedNoWinner };
 }
 
@@ -174,6 +131,7 @@ async function main() {
     lokSabhaWinners,
     candidateIndex,
     rajyaSabhaArchive,
+    personLinks,
   ] = await Promise.all([
     readJson("public/data/adr-sitting-mlas.json"),
     readJson("public/data/lok-sabha-sitting-mps.json"),
@@ -182,6 +140,7 @@ async function main() {
     readJson("public/data/lok-sabha-winner-archive.json"),
     readJson("public/data/candidates/index.json"),
     readJson("public/data/rajya-sabha-myneta-archive.json").catch(() => ({ records: [] })),
+    readJson("data/person-links.json"),
   ]);
 
   const lsNames = new Set(
@@ -192,44 +151,8 @@ async function main() {
   const enrichedMasked = await enrichMaskedLokSabhaWinners(lokSabhaWinners.records ?? [], lsNames);
   console.log(`Enriched masked Lok Sabha winner assets from profiles: ${enrichedMasked}`);
 
-  const seatStates = new Map();
-  for (const record of lokSabhaWinners.records ?? []) {
-    const seat = normalizeConstituencyLabel(record.baseConstituency || record.constituency);
-    if (!seatStates.has(seat)) seatStates.set(seat, new Set());
-    seatStates.get(seat).add(record.state);
-  }
-  const lokSabhaState = (seat) => {
-    const states = seatStates.get(normalizeConstituencyLabel(seat));
-    return states?.size === 1 ? [...states][0] : null;
-  };
-
-  const candidacyRows = [];
-  for (const state of candidateIndex.states) {
-    for (const election of state.elections) {
-      const file = String(election.file || "").replace(/^\//, "");
-      const shard = await readJson(file.startsWith("public/") ? file : `public/${file}`);
-      for (const record of shard.records ?? []) {
-        const mapped = mapCandidateRow(record, election);
-        if (mapped?.state === "Lok Sabha") mapped.state = lokSabhaState(mapped.constituency);
-        if (mapped) candidacyRows.push(mapped);
-      }
-    }
-  }
-
-  for (const record of assemblyWinners.records ?? []) {
-    const mapped = mapWinnerRow(record, "assembly");
-    if (mapped) candidacyRows.push(mapped);
-  }
-  for (const record of lokSabhaWinners.records ?? []) {
-    const mapped = mapWinnerRow(record, "lok_sabha");
-    if (mapped) candidacyRows.push(mapped);
-  }
-
   const rsArchiveRecords = rajyaSabhaArchive.records ?? [];
-  for (const record of rsArchiveRecords) {
-    const mapped = mapRajyaSabhaArchiveRow(record);
-    if (mapped) candidacyRows.push(mapped);
-  }
+  const candidacyRows = await loadAffidavitRows({ readJson, candidateIndex, assemblyWinners, lokSabhaWinners, rajyaSabhaArchive });
 
   const nameIndex = indexRowsByNormalizedName(candidacyRows, (row) => row);
 
@@ -248,6 +171,7 @@ async function main() {
       return null;
     },
     nameIndex,
+    links: personLinks.members.assembly,
     chamber: "assembly",
     fallbackSourceUrl: "https://adrindia.org/sites/default/files/Analysis_of_Sitting_MLAs_from_28_State_Assemblies_and_3_Union_Territories_of_India_2026_English.pdf",
   });
@@ -267,6 +191,7 @@ async function main() {
       return null;
     },
     nameIndex,
+    links: personLinks.members.lok_sabha,
     chamber: "lok_sabha",
     fallbackSourceUrl: "https://www.myneta.info/LokSabha2024/index.php",
   });
@@ -289,6 +214,7 @@ async function main() {
       };
     },
     nameIndex,
+    links: personLinks.members.rajya_sabha,
     chamber: "rajya_sabha",
     fallbackSourceUrl: rsSnapshot.meta?.sourceUrl || "https://www.myneta.info/rajsab09aff/",
   });
@@ -315,7 +241,7 @@ async function main() {
       rajyaSabhaSkippedNoWinner: rajyaSabha.skippedNoWinner,
       rajyaSabhaSkippedUnsafe: rajyaSabha.skippedUnsafe,
       rajyaSabhaArchiveRecords: rsArchiveRecords.length,
-      note: "An older affidavit joins a trail only with a matching name (order-insensitive, abbreviated given names allowed), the same state, and either the same seat or the same party plus a name of three or more words that no other candidate shares. Rajya Sabha trails use MyNeta rajsab09aff term-start years. Same-year dual seats prefer the current constituency, then current assets; otherwise that year is omitted without dropping the whole trail. Masked Lok Sabha / RS amounts are filled from candidate profiles when available.",
+      note: "An older affidavit joins a trail when MyNeta itself lists it as the same person's, or when the name, age and father's or spouse's name on both affidavits agree. See data/person-links.json. Rajya Sabha affidavits use the year the term began. When one person filed twice in a year, the current seat is preferred, then the current house; otherwise that year is left out.",
     },
     assembly: assembly.out,
     lok_sabha: lokSabha.out,

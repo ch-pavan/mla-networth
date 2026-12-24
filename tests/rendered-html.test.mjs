@@ -9,6 +9,7 @@ import "./format-money.test.mjs";
 import "./geo-map.test.mjs";
 import "./import-affidavits.test.mjs";
 import "./mp-data-integrity.test.mjs";
+import "./person-links.test.mjs";
 import "./profile-history.test.mjs";
 import "./profile-pages.test.mjs";
 import "./search.test.mjs";
@@ -90,7 +91,7 @@ test("ships archive-stitched sitting MLA asset histories", async () => {
   const snapshot = JSON.parse(await readFile(new URL("../public/data/adr-sitting-mlas.json", import.meta.url), "utf8"));
   const histories = JSON.parse(await readFile(new URL("../public/data/sitting-mla-asset-histories.json", import.meta.url), "utf8"));
   assert.ok(histories.meta.assemblyRecords >= 3500);
-  assert.ok(histories.meta.assemblyMultiYearRecords >= 1900);
+  assert.ok(histories.meta.assemblyMultiYearRecords >= 2850);
   assert.ok(histories.meta.lokSabhaRecords >= 400);
   const revanth = snapshot.records.find((row) => /anumula revanth reddy/i.test(row.name));
   assert.ok(revanth);
@@ -110,7 +111,7 @@ test("ships archive-stitched sitting MLA asset histories", async () => {
   assert.ok(modi);
   assert.deepEqual(
     histories.lok_sabha[String(modi.rank)].points.map((point) => point.year),
-    [2012, 2014, 2019, 2024],
+    [2007, 2012, 2014, 2019, 2024],
   );
 });
 

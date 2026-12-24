@@ -90,10 +90,13 @@ npm run data:rajyasabha:enrich
 npm run data:seat-changes
 npm run data:history -- --rematch-only
 npm run data:match-geo
+npm run data:person-links
 npm run data:sitting-histories
 npm run data:profiles
 npm run verify
 ```
+
+`data:person-links` opens each sitting member's MyNeta page and records their older affidavits in `data/person-links.json`. It takes the list MyNeta links to that person; where there is none, it keeps an older affidavit only when the name, age and father's or spouse's name agree. Pages already read are kept in ignored `work/myneta-person-cache/`; add `-- --refresh` to read them all again, which takes about 20 minutes.
 
 Candidate and winner archives load the reviewed election manifest. Run candidates before winners:
 
@@ -134,6 +137,7 @@ Never commit source PDFs/credentials without review. D1 is not part of productio
 | `npm run data:loksabha` | Refresh Lok Sabha candidates, winners, sitting MPs |
 | `npm run data:rajyasabha` | Extract Rajya Sabha sitting MPs from ADR PDF |
 | `npm run data:seat-changes` | Apply deaths, resignations and by-elections to the sitting lists |
+| `npm run data:person-links` | Find each sitting member's older affidavits and check they are the same person's |
 | `npm run data:profiles` | Rebuild the per-person page data |
 | `npm run data:match-geo` | Match assembly constituencies to AC geo |
 | `npm run data:match-pc-geo` | Match Lok Sabha constituencies to PC geo |

@@ -41,7 +41,7 @@ export default function AboutPage() {
           </section>
           <section id="methodology">
             <span>02 / METHODOLOGY</span><h2>How records are connected</h2>
-            <p>Current-representative histories are shown only when state, normalized name, election year and the exact declared asset value match, and every older point forms a contiguous year-and-value chain. A matching name by itself is never enough to present a verified timeline.</p>
+            <p>An older affidavit is added to a representative’s history when MyNeta lists it as the same person’s, or when the name, age and father’s or spouse’s name on both affidavits agree. A matching name by itself is never enough.</p>
             <p>Candidate affidavits remain individual records until a canonical identity has been verified. Constituency names are retained as published because delimitation, renaming and spelling changes can make automatic lineage unsafe.</p>
           </section>
           <section id="corrections">

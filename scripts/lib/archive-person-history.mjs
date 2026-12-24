@@ -3,7 +3,8 @@
  *
  * Same-year dual candidacies are resolved for every person the same way:
  * 1. same assets in both seats → keep one point
- * 2. different assets → keep the seat matching the current constituency
+ * 2. different assets → keep the seat matching the current constituency (its by-election if both are there),
+ *    else the affidavit for the same house, else the one that won
  * 3. else if the conflict year is the current declaration → keep current assets
  * 4. else omit that year only (do not discard the rest of the trail)
  */
@@ -103,7 +104,9 @@ export function buildSafeAssetTrail(rows, prefer = null) {
 
   if (byYear.size === 0) return null;
 
-  const preferConstituency = normalizeConstituencyLabel(prefer?.constituency ?? "");
+  // Compared without spaces: "Shivaji Nagar" and "SHIVAJINAGAR" are one seat.
+  const seatKey = (value) => normalizeConstituencyLabel(value).replaceAll(" ", "");
+  const preferConstituency = seatKey(prefer?.constituency ?? "");
   const preferYear = Number.isFinite(prefer?.year) ? prefer.year : null;
   const preferAssets = Number.isFinite(prefer?.assets) ? prefer.assets : null;
 
@@ -113,9 +116,21 @@ export function buildSafeAssetTrail(rows, prefer = null) {
     let keep = null;
     if (preferConstituency) {
       const matching = [...assetsMap.entries()].filter(([, yearRows]) => (
-        yearRows.some((row) => normalizeConstituencyLabel(row.constituency) === preferConstituency)
+        yearRows.some((row) => seatKey(row.constituency) === preferConstituency)
       ));
+      const won = matching.filter(([, yearRows]) => yearRows.some((row) => row.won));
+      const byElection = matching.filter(([, yearRows]) => yearRows.some((row) => row.byElection));
       if (matching.length === 1) keep = matching[0][0];
+      else if (byElection.length === 1) keep = byElection[0][0];
+      else if (won.length === 1) keep = won[0][0];
+    }
+    if (keep === null && prefer?.chamber && preferYear !== year) {
+      const sameHouse = [...assetsMap.entries()].filter(([, yearRows]) => yearRows.some((row) => row.chamber === prefer.chamber));
+      if (sameHouse.length === 1) keep = sameHouse[0][0];
+    }
+    if (keep === null && preferYear !== year) {
+      const won = [...assetsMap.entries()].filter(([, yearRows]) => yearRows.some((row) => row.won));
+      if (won.length === 1) keep = won[0][0];
     }
     if (keep === null && preferYear === year && preferAssets !== null && assetsMap.has(preferAssets)) {
       keep = preferAssets;
@@ -139,7 +154,7 @@ export function buildSafeAssetTrail(rows, prefer = null) {
     const candidates = assetsMap.get(assets);
     let sample = candidates[0];
     if (preferConstituency) {
-      sample = candidates.find((row) => normalizeConstituencyLabel(row.constituency) === preferConstituency) ?? sample;
+      sample = candidates.find((row) => seatKey(row.constituency) === preferConstituency) ?? sample;
     }
     points.push({
       year,
@@ -171,7 +186,7 @@ function stateKey(value) {
 }
 
 /** Telangana seats were listed under Andhra Pradesh until the 2014 split. */
-function sameStateAtTheTime(row, state) {
+export function sameStateAtTheTime(row, state) {
   const [older, current] = [stateKey(row.state), stateKey(state)];
   return older === current || (current === "telangana" && older === "andhra pradesh" && row.year <= 2014);
 }
@@ -339,6 +354,7 @@ export function buildSittingHistoryEntry({
     year: snapshotRecord.electionYear,
     constituency: snapshotRecord.constituency,
     assets: snapshotRecord.assets,
+    chamber,
   });
   if (!points) return null;
 

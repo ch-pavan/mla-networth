@@ -18,6 +18,7 @@
     "db:generate": "drizzle-kit generate",
     "data:import": "node scripts/import-affidavits.mjs",
     "data:history": "node scripts/fetch-recontest-history.mjs",
+    "data:person-links": "node scripts/fetch-person-links.mjs",
     "data:sitting-histories": "node scripts/build-sitting-asset-histories.mjs",
     "data:seat-changes": "node scripts/apply-seat-changes.mjs",
     "data:profiles": "node scripts/build-profile-pages.mjs",

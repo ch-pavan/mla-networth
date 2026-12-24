@@ -16,7 +16,7 @@ FIRST_PAGE=72
 PARTY_ALIASES={"NCP- Sharadchandra Pawar":"NCP-Sharadchandra Pawar"}
 # The archives and boundary files key this state without "and".
 STATE_ALIASES={"Jammu and Kashmir":"Jammu Kashmir"}
-BYE_ELECTION=re.compile(r"\s*:?\s*\(?\s*bye[\s-]*election\s*(?:on)?\s*(\d{1,2})-(\d{1,2})-(\d{4})\)?\s*$",re.I)
+BYE_ELECTION=re.compile(r"\s*:?\s*\(?\s*bye[\s-]*election\s*(?:on)?\s*(\d{1,2})-(\d{1,2})-\s*(\d{4})\)?\s*$",re.I)
 
 def money(value):
     if not value: return 0

@@ -52,8 +52,8 @@ export function normalizePersonName(name: string): string {
 }
 
 /**
- * Prefer the longer imported-archive trail when it includes the current
- * declaration. Otherwise keep the exact-asset recontest chain.
+ * Use the checked archive trail when it includes the current declaration.
+ * Otherwise keep the exact-asset recontest chain.
  */
 export function selectAssetHistory(
   anchor: AssetHistoryAnchor,
@@ -77,7 +77,6 @@ export function selectAssetHistory(
   const last = normalized.at(-1)!;
   const anchorsCurrent = last.year === anchor.electionYear && last.assets === anchor.assets;
   if (!anchorsCurrent) return recontest;
-  if (normalized.length < recontest.length) return recontest;
 
   return normalized.map((point, index) => (
     index === normalized.length - 1
