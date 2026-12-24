@@ -18,7 +18,7 @@ const siteGraph = [
     "@id": `${SITE_URL}/#website`,
     url: absoluteUrl("/"),
     name: SITE_NAME,
-    alternateName: ["Neta Worth", "NetaWorth India", "netaworth.vercel.app"],
+    alternateName: ["Neta Worth", "NetaWorth India", "netaworth.app"],
     description: SITE_DESCRIPTION,
     inLanguage: "en-IN",
     publisher: organization,

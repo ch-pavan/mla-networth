@@ -1,5 +1,29 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "buildCommand": "npm run build:vercel"
+  "buildCommand": "npm run build:vercel",
+  "redirects": [
+    {
+      "source": "/:path((?!google[0-9a-f]+\\.html$).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "netaworth.vercel.app"
+        }
+      ],
+      "destination": "https://netaworth.app/:path",
+      "permanent": true
+    },
+    {
+      "source": "/:path((?!google[0-9a-f]+\\.html$).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "netaworth-india.vercel.app"
+        }
+      ],
+      "destination": "https://netaworth.app/:path",
+      "permanent": true
+    }
+  ]
 }

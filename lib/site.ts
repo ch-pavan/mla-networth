@@ -1,5 +1,5 @@
 /** Canonical production host for SEO, sitemaps, and absolute metadata. */
-export const SITE_URL = "https://netaworth.vercel.app";
+export const SITE_URL = "https://netaworth.app";
 
 export const SITE_NAME = "NetaWorth";
 

@@ -4,7 +4,7 @@ Public ledger of wealth declared by India’s elected representatives — sittin
 
 Data comes from election affidavits (ECI / ADR / MyNeta). Figures are self-declared, not independently audited market wealth.
 
-**Live:** [netaworth.vercel.app](https://netaworth.vercel.app)
+**Live:** [netaworth.app](https://netaworth.app)
 
 ## Prerequisites
 
@@ -64,12 +64,12 @@ CI uses Node 22 on pushes to `main` and on pull requests.
 
 | Target | URL | Command |
 |---|---|---|
-| **Vercel** (primary) | https://netaworth.vercel.app | `npm run build:vercel` |
+| **Vercel** (primary) | https://netaworth.app | `npm run build:vercel` |
 | GitHub Pages | https://ch-pavan.github.io/mla-networth/ | `npm run build:pages` |
 
 Pushes to `main` deploy both targets (Vercel via Git integration; Pages via `.github/workflows/pages.yml`).
 
-Both builds exclude unfinished Cloudflare D1 routes under `app/api/`. The public UI reads `public/data/`. Canonical addresses and the sitemap always use `SITE_URL` in `lib/site.ts`, on both hosts, so search engines treat GitHub Pages as a copy. Change it there if the site moves to its own domain.
+Both builds exclude unfinished Cloudflare D1 routes under `app/api/`. The public UI reads `public/data/`. Canonical addresses and the sitemap always use `SITE_URL` in `lib/site.ts`, on both hosts, so search engines treat GitHub Pages as a copy. The older `netaworth.vercel.app` and `netaworth-india.vercel.app` addresses forward to it through `vercel.json`; only Google's ownership file stays reachable there.
 
 ## Data refresh runbook
 

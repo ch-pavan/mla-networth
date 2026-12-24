@@ -97,7 +97,7 @@ const homeHtml = await readFile(resolve(outputDirectory, "index.html"), "utf8");
 for (const expected of [
   "/mla-networth/_next/",
   // The Pages copy must point search engines at the main site.
-  '<link rel="canonical" href="https://netaworth.vercel.app',
+  '<link rel="canonical" href="https://netaworth.app',
 ]) {
   if (!homeHtml.includes(expected)) {
     throw new Error(`GitHub Pages export is missing ${expected}.`);
