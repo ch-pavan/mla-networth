@@ -39,23 +39,24 @@ test("ships source links and appropriate data caveats", async () => {
   assert.match(page, /https:\/\/www\.myneta\.info\//);
   assert.match(about, /self-sworn election affidavit/);
   assert.match(about, /not an independently audited estimate of market wealth/);
-  assert.match(page, /snapshot\?\.meta\.recordCount\?\?4084/);
+  assert.match(page, /snapshot\?\.meta\.recordCount\?\?4077/);
   assert.match(page, /archive\?\.meta\.winnerRecords\?\?17785/);
   assert.match(page, /MyNeta-analyzed records imported from discovered election folders/);
   assert.match(page, /ambiguous same-label winner groups are omitted/);
   assert.doesNotMatch(page, /COMPLETE DATABASE|Every candidate affidavit|ELECTIONS COMPLETE|One seat\. Every election|every source page decoded/i);
 });
 
-test("ships the complete ADR December 2026 sitting-MLA appendix", async () => {
+test("ships the ADR December 2026 sitting-MLA appendix less seats vacated since", async () => {
   const snapshot = JSON.parse(await readFile(new URL("../public/data/adr-sitting-mlas.json", import.meta.url), "utf8"));
-  assert.equal(snapshot.meta.recordCount, 4084);
-  assert.equal(snapshot.records.length, 4084);
-  assert.equal(new Set(snapshot.records.map((row) => row.rank)).size, 4084);
-  assert.deepEqual([snapshot.records[0].rank, snapshot.records.at(-1).rank], [1, 4084]);
+  assert.equal(snapshot.meta.recordCount, 4077);
+  assert.equal(snapshot.records.length, 4077);
+  assert.equal(new Set(snapshot.records.map((row) => row.rank)).size, 4077);
+  assert.deepEqual([snapshot.records[0].rank, snapshot.records.at(-1).rank], [1, 4077]);
+  assert.equal(snapshot.records.length + snapshot.meta.vacantSeats + snapshot.meta.affidavitsUnavailable, snapshot.meta.totalSeats);
   assert.equal(new Set(snapshot.records.map((row) => row.state)).size, 31);
-  // Totals printed in the report's own summary.
-  assert.equal(snapshot.records.filter((row) => row.criminalCases > 0).length, 1868);
-  assert.equal(snapshot.records.filter((row) => row.seriousCriminalCases > 0).length, 1264);
+  // Totals printed in the report's own summary, less the seven members removed by data/seat-changes.json.
+  assert.equal(snapshot.records.filter((row) => row.criminalCases > 0).length, 1868 - 4);
+  assert.equal(snapshot.records.filter((row) => row.seriousCriminalCases > 0).length, 1264 - 2);
   assert.equal(snapshot.records.filter((row) => row.gender === "F").length, 401);
   assert.ok(snapshot.records.every((row) => row.name && row.constituency && row.state && row.assets >= 0));
 });

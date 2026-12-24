@@ -341,7 +341,7 @@ export default function IndiaMap({
     return [];
   }, [loadedSeatTopology, pcIndex, acIndex, activeState, showSeatLayer, mapView, seatLookup, seatFill]);
 
-  const unitLabel = mapView === "lok_sabha" ? "2024 Lok Sabha winners" : mapView === "rajya_sabha" ? "Rajya Sabha MPs" : mapView === "assembly" ? "sitting MLAs" : "records";
+  const unitLabel = mapView === "lok_sabha" ? "Lok Sabha MPs" : mapView === "rajya_sabha" ? "Rajya Sabha MPs" : mapView === "assembly" ? "sitting MLAs" : "records";
   const drillHint = mapView === "assembly"
     ? "Tap a state to open assembly constituencies"
     : mapView === "lok_sabha"
@@ -485,7 +485,7 @@ export default function IndiaMap({
             onPointerEnter={() => {
               setHover({
                 title: p.seat?.constituency ?? p.name,
-                subtitle: p.seat ? `${p.seat.name} · ${p.seat.party}` : mapView === "assembly" ? "No matched sitting MLA" : "No matched Lok Sabha winner",
+                subtitle: p.seat ? `${p.seat.name} · ${p.seat.party}` : mapView === "assembly" ? "Vacant, or no matched sitting MLA" : "Vacant, or no matched Lok Sabha MP",
                 value: p.seat ? amountLabel(p.seat.assets) : "No matched declaration",
                 coverage: p.seat?.assets == null ? "The source does not provide a usable asset amount." : "Select to open the declaration record.",
                 context: inspectionContext,
@@ -494,7 +494,7 @@ export default function IndiaMap({
             onFocus={() => {
               setHover({
                 title: p.seat?.constituency ?? p.name,
-                subtitle: p.seat ? `${p.seat.name} · ${p.seat.party}` : mapView === "assembly" ? "No matched sitting MLA" : "No matched Lok Sabha winner",
+                subtitle: p.seat ? `${p.seat.name} · ${p.seat.party}` : mapView === "assembly" ? "Vacant, or no matched sitting MLA" : "Vacant, or no matched Lok Sabha MP",
                 value: p.seat ? amountLabel(p.seat.assets) : "No matched declaration",
                 coverage: p.seat?.assets == null ? "The source does not provide a usable asset amount." : "Select to open the declaration record.",
                 context: inspectionContext,

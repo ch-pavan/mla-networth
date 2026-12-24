@@ -26,9 +26,9 @@ Next.js App Router app. Every sitting MLA and MP has a static page at `/mla/<sta
 
 | File | Contents |
 |---|---|
-| `adr-sitting-mlas.json` | Nationwide sitting-MLA snapshot (ADR December 2026 PDF) |
-| `lok-sabha-sitting-mps.json` | Lok Sabha MP snapshot (latest GE winners) |
-| `rajya-sabha-sitting-mps.json` | Rajya Sabha MP snapshot (ADR November 2026 PDF, plus matching MyNeta affidavits) |
+| `adr-sitting-mlas.json` | Nationwide sitting-MLA snapshot (ADR December 2026 PDF, plus `data/seat-changes.json`) |
+| `lok-sabha-sitting-mps.json` | Sitting Lok Sabha MPs (2024 winners, plus `data/seat-changes.json`) |
+| `rajya-sabha-sitting-mps.json` | Rajya Sabha MP snapshot (ADR November 2026 PDF, matching MyNeta affidavits and `data/seat-changes.json`) |
 | `adr-recontest-history.json` | Affidavit-to-affidavit comparisons |
 | `adr-winner-archive.json` | Assembly constituency winners |
 | `lok-sabha-winner-archive.json` | Lok Sabha winners (2004–2024) |
@@ -82,11 +82,12 @@ python3 scripts/extract-adr-report.py <path-to-reviewed-report.pdf> public/data/
 python3 scripts/extract-adr-rajya-sabha.py <path-to-reviewed-report.pdf> public/data/rajya-sabha-sitting-mps.json
 ```
 
-Both extractors stop if the rows differ from the totals printed in the report; update those totals, the page range and the source URL for a new report. Then rebuild everything that depends on the snapshots, in this order:
+Both extractors stop if the rows differ from the totals printed in the report; update those totals, the page range and the source URL for a new report. Deaths, resignations, disqualifications and by-elections since a source was published go in `data/seat-changes.json`, each with a date and a source link; `npm run data:seat-changes` applies them. When a newer report already covers an entry, delete it. Then rebuild everything that depends on the snapshots, in this order:
 
 ```bash
 npm run data:rajyasabha:myneta
 npm run data:rajyasabha:enrich
+npm run data:seat-changes
 npm run data:history -- --rematch-only
 npm run data:match-geo
 npm run data:sitting-histories
@@ -132,6 +133,7 @@ Never commit source PDFs/credentials without review. D1 is not part of productio
 | `npm run data:history` | Refresh recontest history |
 | `npm run data:loksabha` | Refresh Lok Sabha candidates, winners, sitting MPs |
 | `npm run data:rajyasabha` | Extract Rajya Sabha sitting MPs from ADR PDF |
+| `npm run data:seat-changes` | Apply deaths, resignations and by-elections to the sitting lists |
 | `npm run data:profiles` | Rebuild the per-person page data |
 | `npm run data:match-geo` | Match assembly constituencies to AC geo |
 | `npm run data:match-pc-geo` | Match Lok Sabha constituencies to PC geo |

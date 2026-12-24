@@ -172,7 +172,7 @@ export default function MapPage() {
   const heroCopy = (() => {
     if (mapView === "aggregate") {
       return activeState
-        ? "Declared assets from the sitting-MLA and analyzed Rajya Sabha datasets, plus 2024 Lok Sabha general-election winners, in this state."
+        ? "Declared assets of sitting MLAs, Lok Sabha MPs and Rajya Sabha MPs in this state."
         : "States are colored by the sum of declared assets across all three datasets. Tap a state for the breakdown.";
     }
     if (mapView === "assembly") {
@@ -182,12 +182,12 @@ export default function MapPage() {
     }
     if (mapView === "lok_sabha") {
       return activeState
-        ? "Each parliamentary constituency is colored by that 2024 general-election winner’s declared assets."
-        : "States are colored by declared assets from 2024 Lok Sabha general-election winners. Tap a state to open constituencies.";
+        ? "Each parliamentary constituency is colored by its sitting MP’s declared assets."
+        : "States are colored by the declared assets of sitting Lok Sabha MPs. Tap a state to open constituencies.";
     }
     return activeState
       ? "Analyzed Rajya Sabha MPs from this state, ranked by declared assets."
-      : "States are colored by declared assets from ADR’s 230 analyzed Rajya Sabha MPs. Tap a state to list records.";
+      : "States are colored by declared assets from 228 sitting Rajya Sabha MPs. Tap a state to list records.";
   })();
 
   const recordCount = mapView === "assembly"
@@ -265,7 +265,7 @@ export default function MapPage() {
                 ? mapView === "aggregate"
                   ? "DATASET BREAKDOWN"
                   : mapView === "lok_sabha"
-                    ? "CONSTITUENCIES / 2024 WINNERS"
+                    ? "CONSTITUENCIES / MPS"
                     : mapView === "assembly"
                       ? "CONSTITUENCIES / MLAS"
                       : "RAJYA SABHA MPS"

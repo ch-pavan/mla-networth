@@ -5,31 +5,59 @@ import test from "node:test";
 
 const json = (relative) => readFile(new URL(relative, import.meta.url), "utf8").then(JSON.parse);
 
-test("Lok Sabha snapshot is an honest, candidate-enriched 2024 winner dataset", async () => {
-  const [snapshot, candidates, winnerArchive] = await Promise.all([
+const seatKey = ({ state, constituency, name }) => `${state}|${constituency}|${name}`;
+
+test("every recorded seat change is applied, dated and sourced", async () => {
+  const { asOf, houses } = await json("../data/seat-changes.json");
+  for (const { file, changes } of Object.values(houses)) {
+    const snapshot = await json(`../${file}`);
+    const members = new Set(snapshot.records.map(seatKey));
+    assert.equal(snapshot.meta.seatsCheckedOn, asOf, `${file}: run npm run data:seat-changes`);
+    for (const change of changes) {
+      assert.ok(!members.has(seatKey(change)), `${change.name} no longer holds ${change.constituency}`);
+      assert.ok(change.reason && /^\d{4}-\d{2}(-\d{2})?$/.test(change.date) && change.date <= asOf, change.name);
+      assert.match(change.sourceUrl, /^https:\/\//);
+      if (change.replacement) assert.ok(members.has(seatKey({ ...change, name: change.replacement.name })), change.replacement.name);
+    }
+  }
+});
+
+test("Lok Sabha snapshot is the 2024 winners plus reviewed seat changes", async () => {
+  const [snapshot, candidates, winnerArchive, seatChanges] = await Promise.all([
     json("../public/data/lok-sabha-sitting-mps.json"),
     json("../public/data/candidates/loksabha2024.json"),
     json("../public/data/lok-sabha-winner-archive.json"),
+    json("../data/seat-changes.json"),
   ]);
+  const changes = seatChanges.houses.lok_sabha.changes;
+  const replacements = new Map(changes.filter((change) => change.replacement).map((change) => [change.replacement.candidateId, change]));
   const candidatesById = new Map(candidates.records.map((record) => [record.candidateId, record]));
   const expectedWinnerIds = winnerArchive.records
     .filter((record) => record.electionYear === 2024 && record.electionType !== "by-election")
+    .filter((record) => !changes.some((change) => change.name === record.name && change.constituency === (record.baseConstituency || record.constituency)))
     .map((record) => record.candidateId)
+    .concat([...replacements.keys()])
     .sort((left, right) => left - right);
 
-  assert.equal(snapshot.meta.datasetType, "general_election_winners");
-  assert.equal(snapshot.meta.recordCount, 543);
+  assert.equal(snapshot.meta.datasetType, "sitting_mps");
+  assert.equal(snapshot.meta.recordCount, 539);
+  assert.equal(snapshot.meta.recordCount + snapshot.meta.vacantSeats, snapshot.meta.totalSeats);
   assert.equal(snapshot.meta.candidateArchiveCrossCheckComplete, true);
-  assert.match(snapshot.meta.note, /not a claim about current or sitting membership/i);
-  assert.doesNotMatch(snapshot.meta.title, /sitting|current/i);
-  assert.equal(snapshot.records.length, 543);
-  assert.equal(new Set(snapshot.records.map((record) => record.candidateId)).size, 543);
+  assert.equal(snapshot.records.length, 539);
+  assert.equal(new Set(snapshot.records.map((record) => record.candidateId)).size, 539);
   assert.deepEqual(snapshot.records.map((record) => record.candidateId).sort((left, right) => left - right), expectedWinnerIds);
-  assert.deepEqual(snapshot.records.map((record) => record.rank), Array.from({ length: 543 }, (_, index) => index + 1));
+  assert.deepEqual(snapshot.records.map((record) => record.rank), Array.from({ length: 539 }, (_, index) => index + 1));
   const seatKeys = snapshot.records.map((record) => `${record.state}|${record.constituency.toUpperCase().replace(/\s+/g, " ").trim()}`);
-  assert.equal(new Set(seatKeys).size, 543, "every 2024 winner must occupy one unique state/PC pair");
+  assert.equal(new Set(seatKeys).size, 539, "every MP must occupy one unique state/PC pair");
 
-  for (const [index, record] of snapshot.records.entries()) {
+  for (const record of snapshot.records) {
+    const change = replacements.get(record.candidateId);
+    if (change) {
+      assert.deepEqual([record.electionType, record.recordType, record.electionDate], ["by-election", "by_election_winner", change.replacement.electionDate]);
+      assert.equal(record.electionYear, Number(change.replacement.electionDate.slice(0, 4)));
+      for (const field of ["name", "party", "age", "assets", "liabilities", "criminalCases", "education"]) assert.equal(record[field], change.replacement[field], `${record.name}: ${field}`);
+      continue;
+    }
     const candidate = candidatesById.get(record.candidateId);
     assert.ok(candidate, `candidate ${record.candidateId} must exist in the complete shard`);
     assert.equal(record.electionYear, 2024);
@@ -45,11 +73,8 @@ test("Lok Sabha snapshot is an honest, candidate-enriched 2024 winner dataset", 
     assert.ok(record.age === null || (Number.isInteger(record.age) && record.age >= 25));
     assert.equal(record.seriousCriminalCases, null);
     assert.equal(record.panDeclared, null);
-    if (index > 0) {
-      const previous = snapshot.records[index - 1];
-      assert.ok(previous.assets >= record.assets || (previous.assets === record.assets && previous.candidateId < record.candidateId));
-    }
   }
+  assert.ok(snapshot.records.every((record, index) => index === 0 || snapshot.records[index - 1].assets >= record.assets));
 });
 
 test("Rajya Sabha snapshot preserves report scope and unknown values", async () => {
@@ -67,22 +92,22 @@ test("Rajya Sabha snapshot preserves report scope and unknown values", async () 
     {
       asOf: "2026-11",
       published: "2026-11-02",
-      sittingMps: 233,
-      analyzedRecords: 230,
-      recordCount: 230,
-      vacantSeats: 0,
-      affidavitsUnavailable: 3,
+      sittingMps: 232,
+      analyzedRecords: 228,
+      recordCount: 228,
+      vacantSeats: 1,
+      affidavitsUnavailable: 4,
     },
   );
-  assert.equal(snapshot.records.length, 230);
-  // Totals printed in ADR's November 2026 report.
-  assert.equal(Math.floor(snapshot.records.reduce((sum, record) => sum + record.assets, 0) / 1e7), 26508);
+  assert.equal(snapshot.records.length, 228);
+  // Totals printed in ADR's November 2026 report (₹26,508 crore), less the two members removed by data/seat-changes.json.
+  assert.equal(Math.floor(snapshot.records.reduce((sum, record) => sum + record.assets, 0) / 1e7), 26498);
   assert.equal(snapshot.records.filter((record) => record.assets > 1e9).length, 32);
   assert.ok(snapshot.meta.affidavitMatches >= 200);
   // Fields copied from MyNeta exist only on rows whose affidavit matched exactly.
   assert.ok(snapshot.records.every((record) => record.candidateUrl || record.criminalCases === null));
   assert.ok(snapshot.records.every((record) => record.seriousCriminalCases === null));
-  assert.deepEqual(snapshot.records.map((record) => record.rank), Array.from({ length: 230 }, (_, index) => index + 1));
+  assert.deepEqual(snapshot.records.map((record) => record.rank), Array.from({ length: 228 }, (_, index) => index + 1));
   assert.ok(snapshot.records.every((record, index) => index === 0 || snapshot.records[index - 1].assets >= record.assets));
   assert.ok(!snapshot.records.some((record) => ["Chattisgarh", "Jammu And Kashmir", "NCT Of Delhi"].includes(record.state)));
   assert.ok(snapshot.records.some((record) => record.state === "Chhattisgarh"));
@@ -110,9 +135,10 @@ test("reviewed Mumbai parliamentary overrides do not conflate south-central seat
   assert.equal(maharashtra.find((geometry) => geometry.properties?.pc_no === 31)?.properties?.pc_name, "Mumbai South");
 });
 
-test("Lok Sabha winner state totals align with all 543 parliamentary boundaries", async () => {
-  const [snapshot, topo] = await Promise.all([
+test("Lok Sabha members and vacant seats together cover all 543 parliamentary boundaries", async () => {
+  const [snapshot, seatChanges, topo] = await Promise.all([
     json("../public/data/lok-sabha-sitting-mps.json"),
+    json("../data/seat-changes.json"),
     json("../public/data/geo/pc/india.json"),
   ]);
   const canonicalState = (state) => ({
@@ -127,19 +153,20 @@ test("Lok Sabha winner state totals align with all 543 parliamentary boundaries"
     counts.set(canonical, (counts.get(canonical) ?? 0) + 1);
     return counts;
   }, new Map());
-  const winnerCounts = countByState(snapshot.records.map((record) => record.state));
+  const vacant = seatChanges.houses.lok_sabha.changes.filter((change) => !change.replacement);
+  const seatCounts = countByState([...snapshot.records, ...vacant].map((record) => record.state));
   const layer = topo.objects[Object.keys(topo.objects)[0]];
   const boundaryCounts = countByState(layer.geometries.map((geometry) =>
     String(geometry.properties?.pc_name).toUpperCase() === "LADAKH"
       ? "Ladakh"
       : geometry.properties?.st_name,
   ));
-  assert.equal(snapshot.records.length, 543);
+  assert.equal(snapshot.records.length + vacant.length, 543);
   assert.equal(layer.geometries.length, 543);
-  assert.deepEqual([...winnerCounts].sort(), [...boundaryCounts].sort());
-  assert.equal(winnerCounts.get("Maharashtra"), 48);
-  assert.equal(winnerCounts.get("Bihar"), 40);
-  assert.equal(winnerCounts.get("Himachal Pradesh"), 4);
+  assert.deepEqual([...seatCounts].sort(), [...boundaryCounts].sort());
+  assert.equal(seatCounts.get("Maharashtra"), 48);
+  assert.equal(seatCounts.get("Bihar"), 40);
+  assert.equal(seatCounts.get("Himachal Pradesh"), 4);
 });
 
 test("runtime state canonicalization covers the aliases present in the ADR Rajya Sabha source", async () => {

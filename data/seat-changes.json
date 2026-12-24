@@ -1,0 +1,58 @@
+{
+  "asOf": "2026-12-24",
+  "houses": {
+    "assembly": {
+      "file": "public/data/adr-sitting-mlas.json",
+      "meta": {
+        "note": "Self-declared affidavit values. Not independently audited market wealth. ADR analysed 4,084 of 4,123 seats as of November 2026. Seven of those members no longer held their seats on 24 December 2026 and were removed; see data/seat-changes.json."
+      },
+      "changes": [
+        { "state": "Karnataka", "constituency": "DHARWAD", "name": "Vinay Kulkarni", "reason": "Disqualified after a murder conviction", "date": "2026-04-15", "sourceUrl": "https://www.deccanchronicle.com/southern-states/karnataka/dharwad-assembly-seats-falls-vacant-after-mlas-disqualification-1954243" },
+        { "state": "Himachal Pradesh", "constituency": "RAMPUR (SC)", "name": "Nand Lal", "reason": "Died", "date": "2026-11-03", "sourceUrl": "https://www.uniindia.com/north-india/himachal-nand-lal-passes-away-at-72/234122" },
+        { "state": "Tamil Nadu", "constituency": "KOLATHUR", "name": "V. S. Babu", "reason": "Died", "date": "2026-11", "sourceUrl": "https://www.theweek.in/news/india/2026/11/19/tvk-kolathur-mla-vs-babu-passes-away-vacant-assembly-seats-in-tamil-nadu-reach-six.html" },
+        { "state": "Manipur", "constituency": "PATSOI", "name": "Sapam Kunjakeswor (Keba) Singh", "reason": "Died", "date": "2026-11-20", "sourceUrl": "https://eastmojo.com/news/2026/11/20/manipur-mla-sapam-kunjakeswor-singh-dies-in-delhi/" },
+        { "state": "Jammu Kashmir", "constituency": "ANANTNAG", "name": "Peerzada Mohammad Syed", "reason": "Died", "date": "2026-11-26", "sourceUrl": "https://www.dailyexcelsior.com/anantnag-seat-declared-vacant/" },
+        { "state": "West Bengal", "constituency": "KAMARHATI", "name": "Madan Mitra", "reason": "Died", "date": "2026-12-04", "sourceUrl": "https://newsonair.gov.in/trinamool-congress-mla-and-former-west-bengal-transport-minister-madan-mitra-passes-away-at-72/" },
+        { "state": "Jharkhand", "constituency": "CHAIBASA (ST)", "name": "Deepak Birua", "reason": "Died", "date": "2026-12-18", "sourceUrl": "https://assamtribune.com/national/jharkhand-minister-deepak-birua-passes-away-cm-expresses-grief-1624083" }
+      ]
+    },
+    "lok_sabha": {
+      "file": "public/data/lok-sabha-sitting-mps.json",
+      "meta": {
+        "title": "Sitting Lok Sabha MPs: affidavit snapshot, December 2026",
+        "datasetType": "sitting_mps",
+        "asOf": "2026-12",
+        "totalSeats": 543,
+        "note": "Winners of the 2024 Lok Sabha general election, updated to 24 December 2026 for the seats that changed since; see data/seat-changes.json. Party is the one on the winning affidavit, so later switches are not shown. Age (and gender when published) are filled from MyNeta candidate profile pages. Assets and liabilities are self-declared, not audited market wealth."
+      },
+      "changes": [
+        {
+          "state": "Kerala", "constituency": "WAYANAD", "name": "Rahul Gandhi", "reason": "Resigned to keep the Rae Bareli seat", "date": "2024-06-18", "sourceUrl": "https://en.wikipedia.org/wiki/By-elections_to_the_18th_Lok_Sabha",
+          "replacement": { "electionDate": "2024-11-13", "candidateId": 9673, "name": "Priyanka Gandhi Vadra", "party": "INC", "age": 52, "assets": 775477352, "liabilities": 121031711, "criminalCases": 3, "education": "Graduate" }
+        },
+        {
+          "state": "Maharashtra", "constituency": "NANDED", "name": "Vasantrao Balwantrao Chavan", "reason": "Died", "date": "2024-08-26", "sourceUrl": "https://en.wikipedia.org/wiki/By-elections_to_the_18th_Lok_Sabha",
+          "replacement": { "electionDate": "2024-11-20", "candidateId": 9677, "name": "Chavan Ravindra Vasantrao", "party": "INC", "age": 44, "assets": 55549568, "liabilities": 10356885, "criminalCases": 0, "education": "Post Graduate" }
+        },
+        {
+          "state": "Assam", "constituency": "NAGAON", "name": "Pradyut Bordoloi", "reason": "Resigned", "date": "2026-03-18", "sourceUrl": "https://en.wikipedia.org/wiki/By-elections_to_the_18th_Lok_Sabha",
+          "replacement": { "electionDate": "2026-10-06", "candidateId": 9708, "name": "Devasish Sharma", "party": "BJP", "age": 59, "assets": 38881516, "liabilities": 280000, "criminalCases": 0, "education": "Graduate" }
+        },
+        { "state": "West Bengal", "constituency": "BASIRHAT", "name": "Sk Nurul Islam", "reason": "Died", "date": "2024-09-25", "sourceUrl": "https://en.wikipedia.org/wiki/By-elections_to_the_18th_Lok_Sabha" },
+        { "state": "Meghalaya", "constituency": "SHILLONG (ST)", "name": "Dr. Ricky Andrew J. Syngkon", "reason": "Died", "date": "2026-02-19", "sourceUrl": "https://en.wikipedia.org/wiki/By-elections_to_the_18th_Lok_Sabha" },
+        { "state": "Jammu and Kashmir", "constituency": "SRINAGAR", "name": "Aga Syed Ruhullah Mehdi", "reason": "Resigned", "date": "2026-11-03", "sourceUrl": "https://en.wikipedia.org/wiki/By-elections_to_the_18th_Lok_Sabha" },
+        { "state": "West Bengal", "constituency": "TAMLUK", "name": "Abhijit Gangopadhyay", "reason": "Died", "date": "2026-12-01", "sourceUrl": "https://en.wikipedia.org/wiki/By-elections_to_the_18th_Lok_Sabha" }
+      ]
+    },
+    "rajya_sabha": {
+      "file": "public/data/rajya-sabha-sitting-mps.json",
+      "meta": {
+        "note": "Self-declared affidavit values from ADR's November 2026 sitting Rajya Sabha report. Not independently audited market wealth. ADR analysed 230 of 233 sitting MPs; affidavits for three MPs were unavailable. The 11 MPs elected in October 2026 are included. By 24 December 2026 two of the 230 had left: one seat is vacant and the other member's successor, Hardeep Singh Puri, has no published affidavit figures yet; see data/seat-changes.json. Liabilities, case counts and education come from the matching MyNeta affidavit when its declared assets are identical, and stay null otherwise."
+      },
+      "changes": [
+        { "state": "Madhya Pradesh", "constituency": "Rajya Sabha", "name": "Dr. L. Murugan", "reason": "Resigned", "date": "2026-10-13", "sourceUrl": "https://www.businesstoday.in/india/story/hardeep-singh-puri-elected-unopposed-to-rajya-sabha-from-madhya-pradesh-566051-2026-11-05", "successorWithoutAffidavit": "Hardeep Singh Puri" },
+        { "state": "Maharashtra", "constituency": "Rajya Sabha", "name": "Ramrao Wadkute", "reason": "Died", "date": "2026-11-22", "sourceUrl": "https://www.millenniumpost.in/big-stories/rajya-sabha-proceedings-adjourned-till-2-pm-to-mourn-death-of-sitting-mp-685392" }
+      ]
+    }
+  }
+}

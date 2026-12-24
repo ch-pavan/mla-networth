@@ -28,7 +28,7 @@ export type StateFile = { state: string; people: Profile[] };
 
 export const HOUSES: Record<HouseSegment, { plural: string; member: string; members: string }> = {
   mla: { plural: "MLAs", member: "MLA", members: "sitting MLAs" },
-  "lok-sabha": { plural: "Lok Sabha MPs", member: "Lok Sabha MP", members: "winners of the 2024 Lok Sabha election" },
+  "lok-sabha": { plural: "Lok Sabha MPs", member: "Lok Sabha MP", members: "sitting Lok Sabha MPs" },
   "rajya-sabha": { plural: "Rajya Sabha MPs", member: "Rajya Sabha MP", members: "sitting Rajya Sabha MPs" },
 };
 

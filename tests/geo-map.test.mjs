@@ -53,7 +53,7 @@ test("aggregate sitting snapshots sum without person dedup", async () => {
     readFile(new URL("../public/data/rajya-sabha-sitting-mps.json", import.meta.url), "utf8").then(JSON.parse),
   ]);
   const total = mla.meta.recordCount + ls.meta.recordCount + rs.meta.recordCount;
-  assert.equal(total, 4084 + 543 + 230);
+  assert.equal(total, 4077 + 539 + 228);
   const byState = new Map();
   for (const record of [...mla.records, ...ls.records, ...rs.records]) {
     const state = toMapStateName(record.state);
