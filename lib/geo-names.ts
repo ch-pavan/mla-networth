@@ -81,3 +81,11 @@ export function houseLabel(chamber: HouseChamber): string {
   if (chamber === "rajya_sabha") return "RS";
   return "MLA";
 }
+
+/** Affidavit sources print seats in capitals; keep reservation tags such as (SC) as they are. */
+export function seatName(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/(^|[\s(\-/.&])([a-z])/g, (_, before: string, letter: string) => before + letter.toUpperCase())
+    .replace(/\((sc|st|gen)\)/gi, (tag) => tag.toUpperCase());
+}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import HomeExplorer from "./components/HomeExplorer";
 import { JsonLd } from "./components/SiteChrome";
+import { loadHomeSnapshot } from "../lib/home-snapshot";
 import { pageMetadata } from "../lib/page-metadata";
 import { HOUSES, HOUSE_SEGMENTS, houseSource, statesFor } from "../lib/profiles";
 import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_TITLE, SITE_URL, absoluteUrl } from "../lib/site";
@@ -44,9 +45,9 @@ const siteGraph = [
   },
 ];
 
-export default function Home() {
+export default async function Home() {
   return (
-    <HomeExplorer>
+    <HomeExplorer initial={await loadHomeSnapshot(12)}>
       <JsonLd graph={siteGraph} />
       <section id="browse" className="section browse">
         <div className="sectionHead"><div><h2>Browse by state</h2><p>Every MLA and MP has a page with declared assets, liabilities, cases and past affidavits.</p></div></div>

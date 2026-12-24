@@ -11,6 +11,7 @@ import "./import-affidavits.test.mjs";
 import "./mp-data-integrity.test.mjs";
 import "./profile-history.test.mjs";
 import "./profile-pages.test.mjs";
+import "./search.test.mjs";
 import "./winner-history.test.mjs";
 
 test("ships the NetaWorth product experience", async () => {

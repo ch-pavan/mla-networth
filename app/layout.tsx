@@ -25,8 +25,8 @@ function hostedRoot(): URL {
 const pageRoot = hostedRoot();
 const socialImage = [{
   url: new URL("og.png", pageRoot),
-  width: 1731,
-  height: 909,
+  width: 1200,
+  height: 630,
   alt: "NetaWorth: declared assets of India’s elected representatives",
 }];
 

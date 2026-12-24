@@ -1,25 +1,21 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { availableMoney, compareAvailableMoneyDescending, formatCrores as fmt, type MoneyStatus } from "../../lib/format-money";
+import { seatName } from "../../lib/geo-names";
 import { selectAssetHistory, normalizePersonName } from "../../lib/profile-history";
 import { profilePath, type House } from "../../lib/profile-url";
 import { publicUrl } from "../../lib/public-url";
+import { HOUSE_BADGE, trailKey, type HomeSnapshot, type Representative } from "../../lib/representatives";
+import { matchesSearch, namedPerson, searchEntry, searchPeople } from "../../lib/search";
 import { buildDisplayableSeatHistories, compareWinnerElections } from "../../lib/winner-history";
-
-type MLA = {
-  name: string; state: string; constituency: string; party: string; assets: number;
-  liabilities: number|null; growth: number; years: number[]; values: number[]; cases: number|null;
-  historical?: boolean; education?: string; age?: number | null; gender?: string; sourceRank?: number; sourceUrl?: string;
-  electionFolder?: string; candidateId?: number; chamber: House;
-};
 
 type AdrRecord = { rank:number; state:string; electionYear?:number|null; constituency:string; name:string; party:string; age:number|null; gender:string|null; assets:number|null; liabilities:number|null; criminalCases:number|null; seriousCriminalCases:number|null; education:string; panDeclared:boolean|null; chamber?:string; electionFolder?:string; candidateId?:number; candidateUrl?:string; term?:string|null };
 type AdrSnapshot = { meta:{recordCount:number;sourceUrl:string;published:string;note:string;chamber?:string;title?:string}; records:AdrRecord[] };
 type Chamber = "all" | House;
 
-const HOUSE_BADGE: Record<House, string> = { assembly: "MLA", lok_sabha: "LS", rajya_sabha: "RS" };
 type DatasetKey = "snapshot"|"history"|"archive"|"candidateIndex"|"mpSnapshot"|"rsSnapshot";
 type DatasetAttempts = Record<DatasetKey,number>;
 type HistoryComparison = { state:string;currentYear:number;previousYear:number;name:string;normalizedName:string;party:string;currentAssets:number;previousAssets:number;percentChange:number;remarks:string;comparisonUrl:string;currentSnapshotRank:number|null;matchedToSnapshot:boolean };
@@ -38,25 +34,11 @@ type CandidateElection = { state:string;electionYear:number;electionFolder:strin
 type CandidateIndex = { meta:{candidateRecords:number;electionFolders:number;completeElectionFolders:number;states:number;firstYear:number;latestYear:number;note:string};states:{state:string;elections:CandidateElection[]}[] };
 type CandidateShard = { meta:CandidateElection;records:CandidateRecord[] };
 
+const HOUSE_PLURAL: Record<House, string> = { assembly: "MLAS", lok_sabha: "LOK SABHA MPS", rajya_sabha: "RAJYA SABHA MPS" };
 const parties: Record<string,string> = { BJP:"#f28b22", INC:"#3f78c5", TDP:"#e4c72f", YSRCP:"#2f69b1", BRS:"#e85a98", "Tamilaga Vettri Kazhagam":"#9b2335", DMK:"#c0392b", AIADMK:"#2e8b57", "CPI(M)":"#d94841", AITC:"#38a169", SP:"#d94d5c", AAP:"#3677c8", "JD(U)":"#459b71", RJD:"#43985b", IND:"#7d8696" };
 
 const normalizeName = normalizePersonName;
 const errorMessage = (error:unknown) => error instanceof Error ? error.message : "The data could not be loaded.";
-/** Search-friendly normalize: keep token order (unlike identity normalize, which sorts). */
-const searchText = (value:string) => value
-  .normalize("NFKD")
-  .replace(/\p{M}/gu, "")
-  .replace(/[.'']/g, " ")
-  .replace(/[^a-zA-Z0-9]+/g, " ")
-  .trim()
-  .toLowerCase()
-  .replace(/\bchandra babu\b/g, "chandrababu");
-const matchesSearch = (haystack:string, query:string) => {
-  const tokens = searchText(query).split(/\s+/).filter(Boolean);
-  if (!tokens.length) return true;
-  const hay = searchText(haystack);
-  return tokens.every((token) => hay.includes(token));
-};
 const formatGender = (gender?:string|null) => {
   if(!gender) return "Not listed";
   const value=gender.trim().toUpperCase();
@@ -73,15 +55,16 @@ async function fetchJson<T>(url:string, signal:AbortSignal):Promise<T> {
 }
 
 function Sparkline({ values, color="#df6b32" }:{values:number[],color?:string}) {
-  if(values.length===0) return null;
+  if(values.length<2) return null;
   const max=Math.max(...values), min=Math.min(...values), range=max-min||1;
-  const xAt=(i:number)=>values.length===1?50:(i/(values.length-1))*90+5;
+  const xAt=(i:number)=>(i/(values.length-1))*90+5;
   const yAt=(v:number)=>34-((v-min)/range)*28;
   const pts=values.map((v,i)=>`${xAt(i)},${yAt(v)}`).join(" ");
   return <svg className="spark" viewBox="0 0 100 40" aria-hidden="true"><polyline points={pts} fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>{values.map((v,i)=><circle key={i} cx={xAt(i)} cy={yAt(v)} r="2.5" fill={color}/>)}</svg>
 }
 
-export default function HomeExplorer({ children }:{children:ReactNode}) {
+export default function HomeExplorer({ initial, children }:{initial:HomeSnapshot;children:ReactNode}) {
+  const router=useRouter();
   const [query,setQuery]=useState("");
   const [suggestOpen,setSuggestOpen]=useState(false);
   const [highlightIndex,setHighlightIndex]=useState(-1);
@@ -89,7 +72,6 @@ export default function HomeExplorer({ children }:{children:ReactNode}) {
   const [chamber,setChamber]=useState<Chamber>("all");
   const [state,setState]=useState("All India");
   const [sort,setSort]=useState<"assets"|"growth"|"liabilities">("assets");
-  const [activeId,setActiveId]=useState<string|null>(null);
   const [mlaLimit,setMlaLimit]=useState(12);
   const [candidateLimit,setCandidateLimit]=useState(50);
   const [seatLimit,setSeatLimit]=useState(8);
@@ -113,6 +95,7 @@ export default function HomeExplorer({ children }:{children:ReactNode}) {
   const [candidateLoadError,setCandidateLoadError]=useState("");
   const [candidateAttempt,setCandidateAttempt]=useState(0);
   const candidateRequest=useRef(0);
+  const pendingSearch=useRef("");
   const explorerSection=useRef<HTMLElement|null>(null);
   const candidateSection=useRef<HTMLElement|null>(null);
   const archiveSection=useRef<HTMLElement|null>(null);
@@ -170,13 +153,15 @@ export default function HomeExplorer({ children }:{children:ReactNode}) {
     return ()=>controller.abort();
   },[dataAttempts.candidateIndex]);
 
+  const needsHistories=requestedSections.history||chamber!=="all";
   useEffect(()=>{
+    if(!needsHistories) return;
     const controller=new AbortController();
     void fetchJson<SittingHistories>(publicUrl("/data/sitting-mla-asset-histories.json"),controller.signal).then(data=>{
       if(!controller.signal.aborted) setSittingHistories(data);
     }).catch(()=>{/* optional enrichment; recontest history remains available */});
     return ()=>controller.abort();
-  },[]);
+  },[needsHistories]);
 
   useEffect(()=>{
     if(!requestedSections.history) return;
@@ -211,6 +196,7 @@ export default function HomeExplorer({ children }:{children:ReactNode}) {
       }
     };
     window.addEventListener("keydown",focusSearch);
+    if(window.location.hash==="#search") document.getElementById("search")?.focus();
     return ()=>window.removeEventListener("keydown",focusSearch);
   },[]);
 
@@ -243,13 +229,13 @@ export default function HomeExplorer({ children }:{children:ReactNode}) {
   const activeSnapshot=chamber==="lok_sabha"?mpSnapshot:chamber==="rajya_sabha"?rsSnapshot:chamber==="all"?null:snapshot;
   const activeArchive=chamber==="lok_sabha"?lsArchive:archive;
   const chamberErrorKey:DatasetKey=chamber==="lok_sabha"?"mpSnapshot":chamber==="rajya_sabha"?"rsSnapshot":"snapshot";
-  const mapRecords=useCallback((source:AdrSnapshot|null, house:House, withHistory:boolean):MLA[]=>{
+  const mapRecords=useCallback((source:AdrSnapshot|null, house:House, withHistory:boolean):Representative[]=>{
     if(!source) return [];
     const comparisons=new Map<string,HistoryComparison[]>();
     if(withHistory){
       for(const h of history?.comparisons??[]){const key=`${h.state}|${h.normalizedName}`;comparisons.set(key,[...(comparisons.get(key)??[]),h])}
     }
-    return source.records.flatMap((r):MLA[]=>{
+    return source.records.flatMap((r):Representative[]=>{
       const assetsRupees=availableMoney(r.assets);
       const liabilitiesRupees=availableMoney(r.liabilities);
       if(assetsRupees===null) return [];
@@ -259,34 +245,41 @@ export default function HomeExplorer({ children }:{children:ReactNode}) {
         ?selectAssetHistory(
           {state:r.state,electionYear,name:r.name,assets:assetsRupees,sourceUrl:r.candidateUrl||source.meta.sourceUrl},
           segments,
-          house==="lok_sabha"
-            ?sittingHistories?.lok_sabha?.[String(r.rank)]?.points
-            :house==="rajya_sabha"
-              ?sittingHistories?.rajya_sabha?.[String(r.rank)]?.points
-              :sittingHistories?.assembly?.[String(r.rank)]?.points,
+          sittingHistories?.[house]?.[String(r.rank)]?.points??initial.trails[trailKey(house,r.rank)],
         )
         :[{year:electionYear||new Date().getFullYear(),assets:assetsRupees,sourceUrl:r.candidateUrl||source.meta.sourceUrl}];
       const firstAssets=timeline[0]?.assets??assetsRupees;
       const growth=timeline.length>1&&firstAssets>0?Math.round(((assetsRupees-firstAssets)/firstAssets)*100):0;
       const years=timeline.map(x=>x.year);
       const values=timeline.map(x=>x.assets/1e7);
-      return [{name:r.name,state:r.state,constituency:r.constituency||"Rajya Sabha",party:r.party,assets:assetsRupees/1e7,liabilities:liabilitiesRupees===null?null:liabilitiesRupees/1e7,growth,years,values,cases:r.criminalCases,historical:timeline.length>1,education:r.education,age:r.age,gender:r.gender??undefined,sourceRank:r.rank,sourceUrl:r.candidateUrl||(timeline.length>1?timeline.at(-2)?.sourceUrl:undefined)||source.meta.sourceUrl,electionFolder:r.electionFolder,candidateId:r.candidateId,chamber:house}];
+      const constituency=r.constituency?seatName(r.constituency):"Rajya Sabha";
+      return [{name:r.name,state:r.state,constituency,party:r.party,assets:assetsRupees/1e7,liabilities:liabilitiesRupees===null?null:liabilitiesRupees/1e7,growth,years,values,cases:r.criminalCases,historical:timeline.length>1,education:r.education,age:r.age,gender:r.gender??undefined,sourceRank:r.rank,sourceUrl:r.candidateUrl||(timeline.length>1?timeline.at(-2)?.sourceUrl:undefined)||source.meta.sourceUrl,chamber:house,search:searchEntry({name:r.name,party:r.party,constituency,state:r.state,house:HOUSE_BADGE[house]})}];
     });
-  },[history,sittingHistories]);
+  },[history,sittingHistories,initial]);
+  const allSettled=[snapshot||dataErrors.snapshot,mpSnapshot||dataErrors.mpSnapshot,rsSnapshot||dataErrors.rsSnapshot].every(Boolean);
   const allData=useMemo(()=>{
+    if(chamber==="all"&&!allSettled) return [];
     if(chamber==="all") return [...mapRecords(snapshot,"assembly",true),...mapRecords(mpSnapshot,"lok_sabha",true),...mapRecords(rsSnapshot,"rajya_sabha",true)];
     if(chamber==="lok_sabha") return mapRecords(mpSnapshot,"lok_sabha",true);
     if(chamber==="rajya_sabha") return mapRecords(rsSnapshot,"rajya_sabha",true);
     return mapRecords(snapshot,"assembly",true);
-  },[snapshot,mpSnapshot,rsSnapshot,chamber,mapRecords]);
+  },[snapshot,mpSnapshot,rsSnapshot,allSettled,chamber,mapRecords]);
+  const ready=allData.length>0;
+  /** Until every house has loaded, "All India" shows the rows that came with the page. */
+  const people=ready||chamber!=="all"?allData:initial.rows;
   const states=["All India",...Array.from(new Set(allData.map(m=>m.state))).sort()];
-  const filtered=useMemo(()=>allData.filter(m=>(state==="All India"||m.state===state)&&matchesSearch(`${m.name} ${m.constituency} ${m.party} ${m.state} ${HOUSE_BADGE[m.chamber]}`,query)).sort((a,b)=>sort==="liabilities"?compareAvailableMoneyDescending(a.liabilities,b.liabilities):b[sort]-a[sort]),[allData,query,state,sort]);
+  const searchMatches=useMemo(()=>searchPeople(people,query),[people,query]);
+  const filtered=useMemo(()=>(query.trim()?searchMatches:people).filter(m=>state==="All India"||m.state===state).sort((a,b)=>sort==="liabilities"?compareAvailableMoneyDescending(a.liabilities,b.liabilities):b[sort]-a[sort]),[people,searchMatches,query,state,sort]);
   const stateStats=useMemo(()=>Array.from(new Set(allData.map(m=>m.state))).map(s=>{const d=allData.filter(m=>m.state===s);const total=d.reduce((a,b)=>a+b.assets,0);return {state:s, total, avg:d.length?total/d.length:0,count:d.length}}).sort((a,b)=>b.total-a.total).slice(0,8),[allData]);
-  const headline=allData.length?allData.reduce((a,b)=>b.assets>a.assets?b:a):null;
-  const knownNetWorthData=useMemo(()=>allData.filter((record):record is MLA&{liabilities:number}=>record.liabilities!==null),[allData]);
+  const headline=chamber==="all"?initial.rows[0]:allData.length?allData.reduce((a,b)=>b.assets>a.assets?b:a):null;
+  const knownNetWorthData=useMemo(()=>allData.filter((record):record is Representative&{liabilities:number}=>record.liabilities!==null),[allData]);
   const totalDeclaredNetWorth=useMemo(()=>knownNetWorthData.reduce((sum,m)=>sum+(m.assets-m.liabilities),0),[knownNetWorthData]);
-  const rowId=(m:MLA)=>`${m.chamber}:${m.sourceRank??normalizeName(`${m.state}-${m.name}-${m.constituency}`)}`;
-  const active=allData.find(m=>rowId(m)===activeId)??allData[0]??null;
+  const fromPage=chamber==="all"&&!ready;
+  const recordTotal=fromPage?initial.recordCount:allData.length;
+  const knownTotal=fromPage?initial.knownLiabilities:knownNetWorthData.length;
+  const netWorthTotal=fromPage?initial.netWorth:totalDeclaredNetWorth;
+  const rowId=(m:Representative)=>trailKey(m.chamber,m.sourceRank);
+  const active=filtered[0]??people[0]??null;
   const archiveStates=useMemo(()=>[...new Set((activeArchive?.records??[]).map(r=>r.state))].sort(),[activeArchive]);
   const resolvedArchiveState=archiveStates.includes(archiveState)?archiveState:(archiveStates[0]??archiveState);
   const seatGroups=useMemo(()=>{
@@ -294,14 +287,7 @@ export default function HomeExplorer({ children }:{children:ReactNode}) {
     return buildDisplayableSeatHistories(matching).sort((a,b)=>compareWinnerElections(b.at(-1)!,a.at(-1)!)||a[0].constituency.localeCompare(b[0].constituency));
   },[activeArchive,resolvedArchiveState,seatQuery]);
   const medianGrowth=useMemo(()=>{if(chamber!=="assembly") return 0; const values=(history?.comparisons??[]).map(x=>x.percentChange).filter(Number.isFinite).sort((a,b)=>a-b);return values.length?Math.round(values[Math.floor(values.length/2)]):0},[history,chamber]);
-  const reelectedStats=useMemo(()=>{
-    const reelected=allData.filter(m=>m.historical&&m.values.length>1&&m.values[0]>0);
-    if(!reelected.length) return {count:0,medianGrowthPct:0,medianIncrease:0};
-    const growthPct=reelected.map(m=>m.growth).sort((a,b)=>a-b);
-    const increases=reelected.map(m=>m.assets-m.values[0]).sort((a,b)=>a-b);
-    const mid=(arr:number[])=>arr.length?arr[Math.floor(arr.length/2)]:0;
-    return {count:reelected.length,medianGrowthPct:Math.round(mid(growthPct)),medianIncrease:mid(increases)};
-  },[allData]);
+  const growthSummary=initial.growth[chamber];
   const partyStats=useMemo(()=>Object.entries(parties).map(([party,color])=>{const records=allData.filter(record=>record.party===party);const total=records.reduce((sum,record)=>sum+record.assets,0);return {party,color,count:records.length,total,avg:records.length?total/records.length:0}}).filter(item=>item.count>0).sort((a,b)=>b.total-a.total),[allData]);
   const largestPartyTotal=Math.max(1,...partyStats.map(item=>item.total));
   const candidateResults=useMemo(()=>[...(candidateShard?.records??[])].filter(row=>matchesSearch(`${row.name} ${row.constituency} ${row.party}`,candidateQuery)).sort((a,b)=>compareAvailableMoneyDescending(availableMoney(a.assets,a.assetsStatus),availableMoney(b.assets,b.assetsStatus))||a.ordinal-b.ordinal||a.candidateId-b.candidateId),[candidateShard,candidateQuery]);
@@ -309,41 +295,29 @@ export default function HomeExplorer({ children }:{children:ReactNode}) {
     setDataErrors(current=>({...current,[key]:undefined}));
     setDataAttempts(current=>({...current,[key]:current[key]+1}));
   };
-  const selectRepresentative=(representative:MLA)=>{
-    setActiveId(rowId(representative));
-    document.getElementById("profile")?.scrollIntoView({behavior:"smooth",block:"start"});
-  };
-  const searchHaystack=(m:MLA)=>`${m.name} ${m.constituency} ${m.party} ${m.state} ${HOUSE_BADGE[m.chamber]}`;
-  const searchMatches=useMemo(()=>{
-    if(!query.trim()) return [];
-    return allData
-      .filter((m)=>matchesSearch(searchHaystack(m),query))
-      .sort((a,b)=>{
-        const aName=matchesSearch(a.name,query), bName=matchesSearch(b.name,query);
-        if(aName!==bName) return aName?-1:1;
-        return b.assets-a.assets;
-      });
-  },[allData,query]);
-  const suggestions=useMemo(()=>searchMatches.slice(0,6),[searchMatches]);
-  const goToRepresentative=(representative:MLA)=>{
-    setState("All India");
-    setQuery(representative.name);
-    setMlaLimit(12);
-    setSuggestOpen(false);
-    setHighlightIndex(-1);
-    selectRepresentative(representative);
-  };
-  const applyTryQuery=(value:string)=>{
+  const suggestions=searchMatches.slice(0,6);
+  const showMatches=(value:string)=>{
     setState("All India");
     setQuery(value);
     setMlaLimit(12);
-    const matches=allData.filter((m)=>matchesSearch(searchHaystack(m),value));
-    const byName=matches.filter((m)=>matchesSearch(m.name,value));
-    const pick=byName[0]??(matches.length===1?matches[0]:null);
-    if(pick) selectRepresentative(pick);
-    else document.getElementById("explore")?.scrollIntoView({behavior:"smooth"});
+    setSuggestOpen(false);
+    document.getElementById("explore")?.scrollIntoView({behavior:"smooth"});
   };
-  const profileHref=(representative:MLA)=>profilePath(representative);
+  /** Opens the person a search names; a party, seat or shared name lists its matches in the table instead. */
+  const runSearch=(value:string)=>{
+    if(!value.trim()) return;
+    if(!ready){pendingSearch.current=value;setQuery(value);return}
+    const person=namedPerson(allData,value);
+    if(person) router.push(profilePath(person));
+    else showMatches(value);
+  };
+  useEffect(()=>{
+    if(!ready||!pendingSearch.current) return;
+    const person=namedPerson(allData,pendingSearch.current);
+    pendingSearch.current="";
+    if(person) router.push(profilePath(person));
+    else document.getElementById("explore")?.scrollIntoView({behavior:"smooth"});
+  },[ready,allData,router]);
   const chamberLabel=chamber==="lok_sabha"?"sitting Lok Sabha MPs":chamber==="rajya_sabha"?"sitting Rajya Sabha MPs":chamber==="all"?"legislator records":"sitting MLAs";
   const allError=dataErrors.snapshot||dataErrors.mpSnapshot||dataErrors.rsSnapshot;
   const mlaCount=snapshot?.meta.recordCount??4077;
@@ -364,7 +338,6 @@ export default function HomeExplorer({ children }:{children:ReactNode}) {
     if(next===chamber) return;
     if(next!=="assembly"&&sort==="growth") setSort("assets");
     setState("All India");
-    setActiveId(null);
     setMlaLimit(12);
     if(next==="lok_sabha"){
       const lokSabhaElection=candidateIndex?.states.find((entry)=>entry.state==="Lok Sabha")?.elections[0];
@@ -397,49 +370,49 @@ export default function HomeExplorer({ children }:{children:ReactNode}) {
       <div className="heroGrid">
         <div><h1>Follow the money.<br/><em>Know your neta.</em></h1><p className="dek">India&apos;s most ambitious public record of the wealth declared by elected representatives, across assemblies, Parliament, parties and elections.</p>
           <div className="searchWrap" ref={searchWrapRef}>
-            <div className="searchBox"><span aria-hidden="true">⌕</span><input id="search" aria-label="Search representatives" role="combobox" aria-expanded={suggestOpen&&Boolean(query.trim())} aria-controls="searchSuggest" aria-autocomplete="list" autoComplete="off" value={query} onChange={e=>{setQuery(e.target.value);setMlaLimit(12);setSuggestOpen(true);setHighlightIndex(-1)}} onFocus={()=>{if(query.trim())setSuggestOpen(true)}} onKeyDown={e=>{
+            <div className="searchBox"><span aria-hidden="true">⌕</span><input id="search" aria-label="Search representatives" role="combobox" aria-expanded={suggestOpen&&Boolean(query.trim())} aria-controls="searchSuggest" aria-activedescendant={suggestOpen&&highlightIndex>=0?`suggest-${highlightIndex}`:undefined} aria-autocomplete="list" autoComplete="off" value={query} onChange={e=>{setQuery(e.target.value);setMlaLimit(12);setSuggestOpen(true);setHighlightIndex(-1)}} onFocus={()=>{if(query.trim())setSuggestOpen(true)}} onKeyDown={e=>{
               if(e.key==="ArrowDown"){e.preventDefault();setSuggestOpen(true);setHighlightIndex(i=>suggestions.length?(i+1)%suggestions.length:-1)}
               else if(e.key==="ArrowUp"){e.preventDefault();setSuggestOpen(true);setHighlightIndex(i=>suggestions.length?(i-1+suggestions.length)%suggestions.length:-1)}
-              else if(e.key==="Enter"){const pick=suggestions[highlightIndex]??suggestions[0];if(pick){e.preventDefault();goToRepresentative(pick)}}
+              else if(e.key==="Enter"){e.preventDefault();const pick=suggestions[highlightIndex];if(pick)router.push(profilePath(pick));else runSearch(query)}
               else if(e.key==="Escape"){setSuggestOpen(false);setHighlightIndex(-1);(e.target as HTMLInputElement).blur()}
             }} placeholder={chamber==="all"?"Search any legislator, seat, party or state…":chamber==="assembly"?"Search an MLA, constituency, party or state…":"Search an MP, state, party…"}/>{query&&<button className="clearSearch" type="button" onClick={()=>{setQuery("");setSuggestOpen(false);setHighlightIndex(-1)}} aria-label="Clear representative search">×</button>}<kbd className="searchHint">⌘/Ctrl K</kbd></div>
             {suggestOpen&&query.trim()&&<div className="searchSuggest" role="listbox" id="searchSuggest" aria-label="Search suggestions">
-              {suggestions.length?suggestions.map((m,i)=><button key={rowId(m)} type="button" role="option" aria-selected={i===highlightIndex} className={i===highlightIndex?"active":""} onMouseEnter={()=>setHighlightIndex(i)} onClick={()=>goToRepresentative(m)}>
+              {!ready?<div className="suggestEmpty">Loading names…</div>:suggestions.length?suggestions.map((m,i)=><Link key={rowId(m)} id={`suggest-${i}`} role="option" aria-selected={i===highlightIndex} className={i===highlightIndex?"active":""} onMouseEnter={()=>setHighlightIndex(i)} href={profilePath(m)}>
                 <i style={{background:parties[m.party]||"#777"}}></i>
                 <span className="suggestName"><strong>{m.name}</strong><small>{HOUSE_BADGE[m.chamber]} · {m.constituency}, {m.state}</small></span>
                 <b>{fmt(m.assets)}</b>
-              </button>):<div className="suggestEmpty">No matches for &ldquo;{query.trim()}&rdquo;. Try a full name, seat or party.</div>}
-              {searchMatches.length>suggestions.length&&<a className="suggestFooter" href="#explore" onClick={()=>setSuggestOpen(false)}>View all {searchMatches.length.toLocaleString("en-IN")} matches in the table ↓</a>}
+              </Link>):<div className="suggestEmpty">No matches for &ldquo;{query.trim()}&rdquo;. Try a full name, seat or party.</div>}
+              {ready&&searchMatches.length>suggestions.length&&<a className="suggestFooter" href="#explore" onClick={()=>setSuggestOpen(false)}>View all {searchMatches.length.toLocaleString("en-IN")} matches in the table ↓</a>}
             </div>}
           </div>
-          <div className="quick"><span>TRY</span>{(chamber==="lok_sabha"?["Narendra Modi","Guntur","BJP"]:chamber==="rajya_sabha"?["Jaya Bachchan","Telangana","BJP"]:chamber==="all"?["D K Shivakumar","Narendra Modi","Jaya Bachchan"]:["D K Shivakumar","Karnataka","BJP"]).map(x=><button key={x} onClick={()=>applyTryQuery(x)}>{x}</button>)}</div>
+          <div className="quick"><span>TRY</span>{(chamber==="lok_sabha"?["Narendra Modi","Guntur","BJP"]:chamber==="rajya_sabha"?["Jaya Bachchan","Telangana","BJP"]:chamber==="all"?["D K Shivakumar","Narendra Modi","Jaya Bachchan"]:["D K Shivakumar","Karnataka","BJP"]).map(x=><button key={x} type="button" onClick={()=>runSearch(x)}>{x}</button>)}</div>
         </div>
-        {headline?<aside className="headlineCard"><div className="cardKicker">BIGGEST DECLARED FORTUNE</div><div className="rank">01</div><h2>{headline.name}</h2><p>{HOUSE_BADGE[headline.chamber]} · {headline.constituency} · {headline.state}</p><div className="bigMoney">{fmt(headline.assets)}</div><div className="rise">{headline.historical!==false?`↗ ${headline.growth}%`:(headline.chamber==="lok_sabha"?"Sitting Lok Sabha MP":headline.chamber==="rajya_sabha"?"ADR November 2026":"ADR December 2026")} <span>{headline.historical!==false?"since previous affidavit":"top declaration"}</span></div><Sparkline values={headline.values}/><Link className="headlineLink" href={profileHref(headline)}>View the full record →</Link></aside>:<aside className="headlineCard" role={(chamber==="all"?allError:dataErrors[chamberErrorKey])?"alert":"status"}><div className="cardKicker">PUBLIC RECORD SNAPSHOT</div><h2>{(chamber==="all"?allError:dataErrors[chamberErrorKey])?"Data unavailable":"Loading public records…"}</h2><p>{(chamber==="all"?allError:dataErrors[chamberErrorKey])??(chamber==="all"?"Opening MLA, Lok Sabha and Rajya Sabha indexes.":chamber==="lok_sabha"?"Opening the Lok Sabha index.":chamber==="rajya_sabha"?"Opening the Rajya Sabha sitting-MP index.":"Opening the nationwide sitting-MLA index.")}</p>{(chamber==="all"?allError:dataErrors[chamberErrorKey])&&<button onClick={()=>{if(chamber==="all"){retryData("snapshot");retryData("mpSnapshot");retryData("rsSnapshot")}else retryData(chamberErrorKey)}}>Retry data →</button>}</aside>}
+        {headline?<aside className="headlineCard"><div className="cardKicker">BIGGEST DECLARED FORTUNE</div><div className="rank">01</div><h2>{headline.name}</h2><p>{headline.chamber==="rajya_sabha"?"":`${HOUSE_BADGE[headline.chamber]} · `}{headline.constituency} · {headline.state}</p><div className="bigMoney">{fmt(headline.assets)}</div><div className={headline.historical?"rise":"rise plain"}>{headline.historical?<>{headline.growth>=0?"↗":"↘"} {Math.abs(headline.growth).toLocaleString("en-IN")}% <span>since {headline.years[0]}</span></>:<span>Declared in {headline.years.at(-1)}</span>}</div><Sparkline values={headline.values}/><Link className="headlineLink" href={profilePath(headline)}>View the full record →</Link></aside>:<aside className="headlineCard" role={(chamber==="all"?allError:dataErrors[chamberErrorKey])?"alert":"status"}><div className="cardKicker">PUBLIC RECORD SNAPSHOT</div><h2>{(chamber==="all"?allError:dataErrors[chamberErrorKey])?"Data unavailable":"Loading public records…"}</h2><p>{(chamber==="all"?allError:dataErrors[chamberErrorKey])??(chamber==="all"?"Opening MLA, Lok Sabha and Rajya Sabha indexes.":chamber==="lok_sabha"?"Opening the Lok Sabha index.":chamber==="rajya_sabha"?"Opening the Rajya Sabha sitting-MP index.":"Opening the nationwide sitting-MLA index.")}</p>{(chamber==="all"?allError:dataErrors[chamberErrorKey])&&<button onClick={()=>{if(chamber==="all"){retryData("snapshot");retryData("mpSnapshot");retryData("rsSnapshot")}else retryData(chamberErrorKey)}}>Retry data →</button>}</aside>}
       </div>
-      <div className="ticker"><span>IN NUMBERS</span><div><b>{allData.length?fmt(totalDeclaredNetWorth):((chamber==="all"?allError:dataErrors[chamberErrorKey])?"Unavailable":"Loading")}</b><small>known declared net worth · liabilities available for {knownNetWorthData.length.toLocaleString("en-IN")} of {allData.length.toLocaleString("en-IN")} records</small></div>{chamber==="all"?<div className="tickerHouses"><div className="tickerHouseRow"><span><b>{mlaCount.toLocaleString("en-IN")}</b> MLA</span><span><b>{lsCount.toLocaleString("en-IN")}</b> LS</span><span><b>{rsCount.toLocaleString("en-IN")}</b> RS</span></div><small>records across three datasets</small></div>:<div><b>{chamber==="lok_sabha"?lsCount.toLocaleString("en-IN"):chamber==="rajya_sabha"?rsCount.toLocaleString("en-IN"):mlaCount.toLocaleString("en-IN")}</b><small>{chamber==="lok_sabha"?"sitting Lok Sabha MPs":chamber==="rajya_sabha"?"Rajya Sabha members analyzed":"sitting MLAs"}</small></div>}<div><b>{candidateIndex?.meta.candidateRecords.toLocaleString("en-IN")??(dataErrors.candidateIndex?"Unavailable":"Loading")}</b><small>candidate affidavits</small></div>{chamber!=="rajya_sabha"&&<div><b>{winnerTicker}</b><small>{winnerTickerLabel}</small></div>}<div><b>{historyTicker}</b><small>{historyTickerLabel}</small></div><div><b>{reelectedStats.count?`${reelectedStats.medianGrowthPct>=0?"+":""}${reelectedStats.medianGrowthPct}%`:"…"}</b><small>median growth for {reelectedStats.count.toLocaleString("en-IN")} re-elected reps · {reelectedStats.count?`${reelectedStats.medianIncrease>=0?"+":"−"}${fmt(Math.abs(reelectedStats.medianIncrease))} typical rise`:"awaiting trails"}</small></div></div>
+      <div className="ticker"><span>IN NUMBERS</span><div><b>{recordTotal?fmt(netWorthTotal):((chamber==="all"?allError:dataErrors[chamberErrorKey])?"Unavailable":"Loading")}</b><small>known declared net worth · liabilities available for {knownTotal.toLocaleString("en-IN")} of {recordTotal.toLocaleString("en-IN")} records</small></div>{chamber==="all"?<div className="tickerHouses"><div className="tickerHouseRow"><span><b>{mlaCount.toLocaleString("en-IN")}</b> MLA</span><span><b>{lsCount.toLocaleString("en-IN")}</b> LS</span><span><b>{rsCount.toLocaleString("en-IN")}</b> RS</span></div><small>records across three datasets</small></div>:<div><b>{chamber==="lok_sabha"?lsCount.toLocaleString("en-IN"):chamber==="rajya_sabha"?rsCount.toLocaleString("en-IN"):mlaCount.toLocaleString("en-IN")}</b><small>{chamber==="lok_sabha"?"sitting Lok Sabha MPs":chamber==="rajya_sabha"?"Rajya Sabha members analyzed":"sitting MLAs"}</small></div>}<div><b>{candidateIndex?.meta.candidateRecords.toLocaleString("en-IN")??(dataErrors.candidateIndex?"Unavailable":"Loading")}</b><small>candidate affidavits</small></div>{chamber!=="rajya_sabha"&&<div><b>{winnerTicker}</b><small>{winnerTickerLabel}</small></div>}<div><b>{historyTicker}</b><small>{historyTickerLabel}</small></div><div><b>{growthSummary.medianGrowthPct>=0?"+":"−"}{Math.abs(growthSummary.medianGrowthPct).toLocaleString("en-IN")}%</b><small>median growth since first affidavit on record · {growthSummary.count.toLocaleString("en-IN")} people · {growthSummary.medianIncrease>=0?"+":"−"}{fmt(Math.abs(growthSummary.medianIncrease))} typical rise</small></div></div>
     </section>
 
     <section id="explore" className="section explorer" ref={explorerSection}>
-      <div className="sectionHead"><div><span className="sectionNo">01 / EXPLORE</span><h2>The wealth table</h2><p>{chamber==="all"?"Search sitting MLAs, Lok Sabha MPs and Rajya Sabha MPs in one ledger.":chamber==="lok_sabha"?"Search the 539 sitting Lok Sabha MPs. Four seats were vacant on 24 December 2026.":chamber==="rajya_sabha"?"Search 228 sitting Rajya Sabha MPs from ADR’s November 2026 report, updated to 24 December 2026.":"Search the sitting MLAs from ADR’s December 2026 report, updated to 24 December 2026."}</p></div><div className="dataStamp"><i></i> {chamber==="all"?`ALL DATASETS · ${allData.length?`${allData.length.toLocaleString("en-IN")} RECORDS`:(allError?"DATA UNAVAILABLE":"LOADING")}`:chamber==="lok_sabha"?`SITTING LOK SABHA MPS · ${mpSnapshot?`${mpSnapshot.meta.recordCount.toLocaleString("en-IN")} RECORDS`:(dataErrors.mpSnapshot?"DATA UNAVAILABLE":"LOADING")}`:chamber==="rajya_sabha"?`ADR RAJYA SABHA · ${rsSnapshot?`${rsSnapshot.meta.recordCount.toLocaleString("en-IN")} OF 232 ANALYZED`:(dataErrors.rsSnapshot?"DATA UNAVAILABLE":"LOADING")}`:`ADR NATIONAL REPORT · ${snapshot?`${snapshot.meta.recordCount.toLocaleString("en-IN")} RECORDS`:(dataErrors.snapshot?"DATA UNAVAILABLE":"LOADING")}`}</div></div>
+      <div className="sectionHead"><div><span className="sectionNo">01 / EXPLORE</span><h2>The wealth table</h2><p>{chamber==="all"?"Search sitting MLAs, Lok Sabha MPs and Rajya Sabha MPs in one ledger.":chamber==="lok_sabha"?"Search the 539 sitting Lok Sabha MPs. Four seats were vacant on 24 December 2026.":chamber==="rajya_sabha"?"Search 228 sitting Rajya Sabha MPs from ADR’s November 2026 report, updated to 24 December 2026.":"Search the sitting MLAs from ADR’s December 2026 report, updated to 24 December 2026."}</p></div><div className="dataStamp"><i></i> {chamber==="all"?`ALL DATASETS · ${recordTotal.toLocaleString("en-IN")} RECORDS`:chamber==="lok_sabha"?`SITTING LOK SABHA MPS · ${mpSnapshot?`${mpSnapshot.meta.recordCount.toLocaleString("en-IN")} RECORDS`:(dataErrors.mpSnapshot?"DATA UNAVAILABLE":"LOADING")}`:chamber==="rajya_sabha"?`ADR RAJYA SABHA · ${rsSnapshot?`${rsSnapshot.meta.recordCount.toLocaleString("en-IN")} OF 232 ANALYZED`:(dataErrors.rsSnapshot?"DATA UNAVAILABLE":"LOADING")}`:`ADR NATIONAL REPORT · ${snapshot?`${snapshot.meta.recordCount.toLocaleString("en-IN")} RECORDS`:(dataErrors.snapshot?"DATA UNAVAILABLE":"LOADING")}`}</div></div>
       <div className="toolbar"><div className="stateTabs">{(chamber==="lok_sabha"?["All India","Uttar Pradesh","Maharashtra","West Bengal","Bihar"]:chamber==="rajya_sabha"?["All India","Uttar Pradesh","Maharashtra","Tamil Nadu","Gujarat"]:["All India","Karnataka","Maharashtra","Telangana","Andhra Pradesh"]).map(s=><button className={state===s?"active":""} onClick={()=>{setState(s);setMlaLimit(12)}} key={s}>{s}</button>)}</div><select value={state} onChange={e=>{setState(e.target.value);setMlaLimit(12)}} aria-label="Select state">{states.map(s=><option key={s}>{s}</option>)}</select></div>
       {chamber!=="all"&&dataErrors[chamberErrorKey]&&!activeSnapshot&&<div className="empty" role="alert"><p>The {chamberLabel} index could not be loaded: {dataErrors[chamberErrorKey]}</p><button className="outline" onClick={()=>retryData(chamberErrorKey)}>Retry national data</button></div>}
-      {chamber==="all"&&allError&&!allData.length&&<div className="empty" role="alert"><p>The combined legislator index could not be loaded: {allError}</p><button className="outline" onClick={()=>{retryData("snapshot");retryData("mpSnapshot");retryData("rsSnapshot")}}>Retry national data</button></div>}
-      <div className="tableWrap"><table><thead><tr><th>#</th><th>House</th><th>Representative</th><th>Constituency</th><th aria-sort={sort==="assets"?"descending":"none"}><button onClick={()=>{setSort("assets");setMlaLimit(12)}}>Declared assets {sort==="assets"?"↓":""}</button></th><th aria-sort={sort==="liabilities"?"descending":"none"}><button onClick={()=>{setSort("liabilities");setMlaLimit(12)}}>Liabilities {sort==="liabilities"?"↓":""}</button></th>{chamber==="assembly"&&<th aria-sort={sort==="growth"?"descending":"none"}><button onClick={()=>{setSort("growth");setMlaLimit(12)}}>Growth {sort==="growth"?"↓":""}</button></th>}<th>Trail</th></tr></thead><tbody>{filtered.slice(0,mlaLimit).map((m,i)=>{const selected=active?rowId(active)===rowId(m):false;return <tr key={rowId(m)} className={selected?"selected":""}><td className="muted">{String(m.sourceRank??i+1).padStart(2,"0")}</td><td><span className="houseBadge">{HOUSE_BADGE[m.chamber]}</span></td><td><button type="button" onClick={()=>selectRepresentative(m)} aria-controls="profile" aria-pressed={selected} style={{border:0,background:"transparent",padding:0,textAlign:"left"}}><strong>{m.name}</strong><span className="party"><i style={{background:parties[m.party]||"#777"}}></i>{m.party}</span></button></td><td><strong>{m.constituency}</strong><span>{m.state}</span></td><td className="money">{fmt(m.assets)}</td><td>{fmt(m.liabilities)}</td>{chamber==="assembly"&&<td><span className={m.historical===false?"muted":m.growth>=0?"positive":"negative"}>{m.historical===false?"n/a":`${m.growth>=0?"↗":"↘"} ${Math.abs(m.growth)}%`}</span></td>}<td><Sparkline values={m.values} color={parties[m.party]}/><Link className="rowLink" href={profileHref(m)}>Full record</Link></td></tr>})}</tbody></table>{allData.length>0&&filtered.length===0&&<div className="empty">No matching records. Try a broader search.</div>}{!allData.length&&!(chamber==="all"?allError:dataErrors[chamberErrorKey])&&<div className="empty" role="status">Loading the national representative index…</div>}</div>
-      <p className="tableNote">Showing {Math.min(mlaLimit,filtered.length)} of {filtered.length} matching representatives · Select a representative name to inspect the declaration trail.</p>
+      {chamber==="all"&&allError&&<div className="empty" role="alert"><p>Some records could not be loaded, so this list is incomplete: {allError}</p><button className="outline" onClick={()=>{retryData("snapshot");retryData("mpSnapshot");retryData("rsSnapshot")}}>Retry national data</button></div>}
+      <div className="tableWrap"><table className="wealthTable"><thead><tr><th>#</th><th className="wide">House</th><th>Representative</th><th className="wide">Constituency</th><th aria-sort={sort==="assets"?"descending":"none"}><button onClick={()=>{setSort("assets");setMlaLimit(12)}}>Declared assets {sort==="assets"?"↓":""}</button></th><th className="wide" aria-sort={sort==="liabilities"?"descending":"none"}><button onClick={()=>{setSort("liabilities");setMlaLimit(12)}}>Liabilities {sort==="liabilities"?"↓":""}</button></th>{chamber==="assembly"&&<th className="wide" aria-sort={sort==="growth"?"descending":"none"}><button onClick={()=>{setSort("growth");setMlaLimit(12)}}>Growth {sort==="growth"?"↓":""}</button></th>}<th className="wide">Trail</th></tr></thead><tbody>{filtered.slice(0,mlaLimit).map((m,i)=><tr key={rowId(m)}><td className="muted">{i+1}</td><td className="wide"><span className="houseBadge">{HOUSE_BADGE[m.chamber]}</span></td><td><Link className="personLink" href={profilePath(m)}>{m.name}</Link><span className="party"><i style={{background:parties[m.party]||"#777"}}></i>{m.party}</span><span className="narrow">{m.chamber==="rajya_sabha"?`Rajya Sabha, ${m.state}`:`${HOUSE_BADGE[m.chamber]}, ${m.constituency}, ${m.state}`}</span></td><td className="wide"><strong>{m.constituency}</strong><span>{m.state}</span></td><td className="money">{fmt(m.assets)}</td><td className="wide">{fmt(m.liabilities)}</td>{chamber==="assembly"&&<td className="wide"><span className={!m.historical?"muted":m.growth>=0?"positive":"negative"}>{!m.historical?"n/a":`${m.growth>=0?"↗":"↘"} ${Math.abs(m.growth).toLocaleString("en-IN")}%`}</span></td>}<td className="wide"><Sparkline values={m.values} color={parties[m.party]}/><Link className="rowLink" href={profilePath(m)}>Full record</Link></td></tr>)}</tbody></table>{ready&&filtered.length===0&&<div className="empty">No matching records. Try a broader search.</div>}{!people.length&&!dataErrors[chamberErrorKey]&&<div className="empty" role="status">Loading the national representative index…</div>}</div>
+      <p className="tableNote">Showing {Math.min(mlaLimit,filtered.length).toLocaleString("en-IN")} of {(fromPage?recordTotal:filtered.length).toLocaleString("en-IN")} representatives · Select a name to open the full record.</p>
       {mlaLimit<filtered.length&&<button className="loadMore" onClick={()=>setMlaLimit(limit=>Math.min(limit+24,filtered.length))}>Load more representatives</button>}
     </section>
 
     <section id="profile" className="profile section">
       {active?<>
       <div className="profileTop"><div><span className="sectionNo">02 / DECLARATION TRAIL</span><div className="personTitle"><div className="monogram">{active.name.split(" ").filter(x=>x.length>1).slice(0,2).map(x=>x[0]).join("")}</div><div><h2>{active.name}</h2><p><span className="houseBadge">{HOUSE_BADGE[active.chamber]}</span> <b>{active.party}</b> · {active.constituency}, {active.state}</p></div></div></div></div>
-      <div className="profileGrid"><div className="timelineCard"><div className="cardTitle"><h3>{active.historical===false?"Declared asset snapshot":"Declared assets over time"}</h3><span>₹ crore</span></div><div className="barChart">{active.values.map((v,i)=>{const max=Math.max(...active.values);return <div className="barCol" key={`${active.years[i]}-${i}`}><b>{fmt(v)}</b><div className="bar" style={{height:`${Math.max(8,(v/max)*190)}px`}}></div><span>{active.years[i]}</span></div>})}</div><div className="growthSummary"><div><small>{active.historical===false?"NATIONAL RANK":"TOTAL CHANGE"}</small><b>{active.historical===false?`#${active.sourceRank}`:`${active.assets-active.values[0]>=0?"+":"−"}${fmt(Math.abs(active.assets-active.values[0])).replace("₹","")}`}</b></div><div><small>{active.historical===false?"EDUCATION":"CHANGE SINCE FIRST"}</small><b>{active.historical===false?(active.education||"Not listed"):`${active.growth>=0?"+":""}${active.growth}%`}</b></div><div><small>AGE / GENDER</small><b>{formatAgeGender(active.age, active.gender)}</b></div></div></div>
-        <div className="breakdown"><h3>Latest declaration</h3><div className="networth"><small>EST. DECLARED NET WORTH</small><b>{active.liabilities===null?"Unavailable":fmt(active.assets-active.liabilities)}</b><span>{active.liabilities===null?"Liabilities not available in this source":"Assets less liabilities"}</span></div><div className="stack"><div style={{width:`${active.liabilities===null?100:Math.max(5,active.assets+active.liabilities>0?active.assets/(active.assets+active.liabilities)*100:0)}%`}}></div></div><dl><div><dt>Gross assets</dt><dd>{fmt(active.assets)}</dd></div><div><dt>Liabilities</dt><dd>{fmt(active.liabilities)}</dd></div><div><dt>Pending criminal cases</dt><dd>{active.cases??"Unavailable"}</dd></div><div><dt>Affidavit year</dt><dd>{active.years.at(-1)}</dd></div></dl><Link className="profileLink" href={profileHref(active)}>Open full record →</Link><a href={active.sourceUrl||(active.chamber==="lok_sabha"?mpSnapshot?.meta.sourceUrl:active.chamber==="rajya_sabha"?rsSnapshot?.meta.sourceUrl:snapshot?.meta.sourceUrl)||"https://www.myneta.info/"} target="_blank" rel="noreferrer">{active.sourceUrl?"View source affidavit ↗":"View national source report ↗"}</a></div></div>{chamber==="assembly"&&dataErrors.history&&<div className="empty" role="alert"><p>Historical comparisons could not be loaded: {dataErrors.history}</p><button className="outline" onClick={()=>retryData("history")}>Retry history</button></div>}
+      <div className="profileGrid"><div className="timelineCard"><div className="cardTitle"><h3>{!active.historical?"Declared asset snapshot":"Declared assets over time"}</h3><span>₹ crore</span></div><div className="barChart">{active.values.map((v,i)=>{const max=Math.max(...active.values);return <div className="barCol" key={`${active.years[i]}-${i}`}><b>{fmt(v)}</b><div className="bar" style={{height:`${Math.max(8,(v/max)*190)}px`}}></div><span>{active.years[i]}</span></div>})}</div><div className="growthSummary"><div><small>{!active.historical?`RANK AMONG ${HOUSE_PLURAL[active.chamber]}`:"TOTAL CHANGE"}</small><b>{!active.historical?`#${active.sourceRank}`:`${active.assets-active.values[0]>=0?"+":"−"}${fmt(Math.abs(active.assets-active.values[0])).replace("₹","")}`}</b></div><div><small>{!active.historical?"EDUCATION":"CHANGE SINCE FIRST"}</small><b>{!active.historical?(active.education||"Not listed"):`${active.growth>=0?"+":"−"}${Math.abs(active.growth).toLocaleString("en-IN")}%`}</b></div><div><small>AGE / GENDER</small><b>{formatAgeGender(active.age, active.gender)}</b></div></div></div>
+        <div className="breakdown"><h3>Latest declaration</h3><div className="networth"><small>EST. DECLARED NET WORTH</small><b>{active.liabilities===null?"Unavailable":fmt(active.assets-active.liabilities)}</b><span>{active.liabilities===null?"Liabilities not available in this source":"Assets less liabilities"}</span></div><div className="stack"><div style={{width:`${active.liabilities===null?100:Math.max(5,active.assets+active.liabilities>0?active.assets/(active.assets+active.liabilities)*100:0)}%`}}></div></div><dl><div><dt>Gross assets</dt><dd>{fmt(active.assets)}</dd></div><div><dt>Liabilities</dt><dd>{fmt(active.liabilities)}</dd></div><div><dt>Pending criminal cases</dt><dd>{active.cases??"Unavailable"}</dd></div><div><dt>Affidavit year</dt><dd>{active.years.at(-1)}</dd></div></dl><Link className="profileLink" href={profilePath(active)}>Open full record →</Link><a href={active.sourceUrl||(active.chamber==="lok_sabha"?mpSnapshot?.meta.sourceUrl:active.chamber==="rajya_sabha"?rsSnapshot?.meta.sourceUrl:snapshot?.meta.sourceUrl)||"https://www.myneta.info/"} target="_blank" rel="noreferrer">{active.sourceUrl?"View source affidavit ↗":"View national source report ↗"}</a></div></div>{chamber==="assembly"&&dataErrors.history&&<div className="empty" role="alert"><p>Historical comparisons could not be loaded: {dataErrors.history}</p><button className="outline" onClick={()=>retryData("history")}>Retry history</button></div>}
       </>:<div className="empty" role={(chamber==="all"?allError:dataErrors[chamberErrorKey])?"alert":"status"}>{(chamber==="all"?allError:dataErrors[chamberErrorKey])?"The national declaration trail is unavailable.":"Loading the first declaration trail…"}</div>}
     </section>
 
-    <section id="states" className="section states"><div className="sectionHead"><div><span className="sectionNo">03 / THE MAP</span><h2>State of wealth</h2><p>{chamber==="all"?"Total declared assets across sitting legislators in the active ledger, ranked high to low.":"Total declared assets in the active house index, ranked high to low."} <Link href="/map">Open the full map →</Link></p></div></div><div className="stateGrid"><div className="indiaPanel"><div className="mapType">INDIA</div><h3>Where political wealth concentrates</h3><p>The southern and western states dominate the top of the current declared-asset index.</p><div className="mapBlocks">{stateStats.map((s,i)=><button key={s.state} className={`mapBlock b${i}`} onClick={()=>{setState(s.state);document.getElementById("explore")?.scrollIntoView({behavior:"smooth"})}}><b>{s.state.slice(0,3).toUpperCase()}</b><span>{fmt(s.total)}</span></button>)}</div><small>Tap a state block to filter the wealth table</small></div><div className="stateRanks">{stateStats.map((s,i)=><div key={s.state}><span>{String(i+1).padStart(2,"0")}</span><div><b>{s.state}</b><small>{s.count} indexed · avg {fmt(s.avg)}</small></div><div className="rankBar"><i style={{width:`${(s.total/(stateStats[0]?.total||1))*100}%`}}></i></div><strong>{fmt(s.total)}</strong></div>)}</div></div></section>
+    <section id="states" className="section states"><div className="sectionHead"><div><span className="sectionNo">03 / THE MAP</span><h2>State of wealth</h2><p>{chamber==="all"?"Total declared assets across sitting legislators in the active ledger, ranked high to low.":"Total declared assets in the active house index, ranked high to low."} <Link href="/map">Open the full map →</Link></p></div></div><div className="stateGrid"><div className="indiaPanel"><div className="mapType">INDIA</div><h3>Where political wealth concentrates</h3>{stateStats.length>2&&<p>{stateStats[0].state}, {stateStats[1].state} and {stateStats[2].state} have the highest totals.</p>}<div className="mapBlocks">{stateStats.map(s=><button key={s.state} className="mapBlock" onClick={()=>{setState(s.state);document.getElementById("explore")?.scrollIntoView({behavior:"smooth"})}}><b>{s.state}</b><span>{fmt(s.total)}</span></button>)}</div><small>Tap a state block to filter the wealth table</small></div><div className="stateRanks">{stateStats.map((s,i)=><div key={s.state}><span>{String(i+1).padStart(2,"0")}</span><div><b>{s.state}</b><small>{s.count} indexed · avg {fmt(s.avg)}</small></div><div className="rankBar"><i style={{width:`${(s.total/(stateStats[0]?.total||1))*100}%`}}></i></div><strong>{fmt(s.total)}</strong></div>)}</div></div></section>
 
-    <section id="analysis" className="analysis section"><div className="sectionHead"><div><span className="sectionNo">04 / ANALYSIS</span><h2>Signals in the declarations</h2></div></div><div className="storyGrid"><article className="leadStory"><span>WEALTH VELOCITY</span><h3>{chamber==="assembly"?"The affidavit-to-affidavit jump":chamber==="all"?"Known declared pile across datasets":`Known declared pile in the ${chamber==="lok_sabha"?"Lok Sabha":"Rajya Sabha"}`}</h3><div className="storyNumber">{chamber==="assembly"?(history?medianGrowth:"…"):(allData.length?fmt(totalDeclaredNetWorth):"…")}{chamber==="assembly"&&history&&<sup>%</sup>}</div><p>{chamber==="assembly"?(history?`Median declared-asset change across ${history.meta.comparisonCount.toLocaleString("en-IN")} historical comparisons.`:"Historical comparisons load as this section approaches."):(allData.length?`Sum of assets minus liabilities for ${knownNetWorthData.length.toLocaleString("en-IN")} of ${allData.length.toLocaleString("en-IN")} ${chamberLabel}; records without published liabilities are excluded.`:`${chamberLabel} totals appear when the snapshot loads.`)}</p><div className="miniLegend"><i></i> {chamber==="assembly"?"Growth between consecutive affidavits":"Only records with both values"}</div></article><article><span>PARTY LENS</span><h3>Total assets by party</h3>{partyStats.slice(0,6).map(item=><div className="partyBar" key={item.party}><b>{item.party}</b><div><i style={{width:`${(item.total/largestPartyTotal)*100}%`,background:item.color}}></i></div><span className="partyStat"><strong>{fmt(item.total)}</strong><small>n={item.count} · avg {fmt(item.avg)}</small></span></div>)}</article></div></section>
+    <section id="analysis" className="analysis section"><div className="sectionHead"><div><span className="sectionNo">04 / ANALYSIS</span><h2>Signals in the declarations</h2></div></div><div className="storyGrid"><article className="leadStory"><span>{chamber==="assembly"?"WEALTH VELOCITY":"NET WORTH"}</span><h3>{chamber==="assembly"?"The affidavit-to-affidavit jump":chamber==="all"?"Total declared net worth":`Total declared net worth in the ${chamber==="lok_sabha"?"Lok Sabha":"Rajya Sabha"}`}</h3><div className="storyNumber">{chamber==="assembly"?(history?medianGrowth:"…"):(allData.length?fmt(totalDeclaredNetWorth):"…")}{chamber==="assembly"&&history&&<sup>%</sup>}</div><p>{chamber==="assembly"?(history?`Median declared-asset change across ${history.meta.comparisonCount.toLocaleString("en-IN")} historical comparisons.`:"Historical comparisons load as this section approaches."):(allData.length?`Sum of assets minus liabilities for ${knownNetWorthData.length.toLocaleString("en-IN")} of ${allData.length.toLocaleString("en-IN")} ${chamberLabel}; records without published liabilities are excluded.`:`${chamberLabel} totals appear when the snapshot loads.`)}</p><div className="miniLegend"><i></i> {chamber==="assembly"?"Growth between consecutive affidavits":"Only records with both values"}</div></article><article><span>PARTY LENS</span><h3>Total assets by party</h3>{partyStats.slice(0,6).map(item=><div className="partyBar" key={item.party}><b>{item.party}</b><div><i style={{width:`${(item.total/largestPartyTotal)*100}%`,background:item.color}}></i></div><span className="partyStat"><strong>{fmt(item.total)}</strong><small>n={item.count} · avg {fmt(item.avg)}</small></span></div>)}</article></div></section>
 
     <section id="candidates" className="candidateDb section" ref={candidateSection}>
       <div className="sectionHead"><div><span className="sectionNo">05 / IMPORTED DATABASE</span><h2>Candidate affidavits in the imported archive.</h2><p>Search MyNeta-analyzed records imported from discovered election folders.</p></div><div className="dataStamp"><i></i> {candidateIndex?`${candidateIndex.meta.candidateRecords.toLocaleString("en-IN")} RECORDS · ${candidateIndex.meta.electionFolders} IMPORTED FOLDERS`:(dataErrors.candidateIndex?"DATABASE UNAVAILABLE":"LOADING DATABASE")}</div></div>

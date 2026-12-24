@@ -1,5 +1,8 @@
 import index from "../data/profiles/index.json";
 import { formatRupees } from "./format-money";
+import { seatName } from "./geo-names";
+
+export { seatName };
 
 export type HouseSegment = "mla" | "lok-sabha" | "rajya-sabha";
 
@@ -50,14 +53,6 @@ export async function loadState(house: HouseSegment, slug: string): Promise<Stat
   if (!statesFor(house).some((entry) => entry.slug === slug)) return null;
   const file = await import(`../data/profiles/${house}/${slug}.json`);
   return file.default as StateFile;
-}
-
-/** Affidavit sources print seats in capitals; keep reservation tags such as (SC) as they are. */
-export function seatName(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/(^|[\s(\-/.&])([a-z])/g, (_, before: string, letter: string) => before + letter.toUpperCase())
-    .replace(/\((sc|st|gen)\)/gi, (tag) => tag.toUpperCase());
 }
 
 export function exactRupees(value: number): string {

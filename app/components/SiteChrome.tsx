@@ -1,11 +1,13 @@
 import Link from "next/link";
 
-export function SiteHeader() {
+const PAGES = [["/#search", "Search"], ["/mla", "MLAs"], ["/lok-sabha", "Lok Sabha"], ["/rajya-sabha", "Rajya Sabha"], ["/map", "Map"]];
+
+export function SiteHeader({ current }: { current?: string }) {
   return (
     <header className="topbar personNav">
       <Link className="brand" href="/" aria-label="NetaWorth home"><span className="brandMark">न</span><span>NETA<strong>WORTH</strong></span></Link>
       <nav aria-label="Primary" className="mapPageNav">
-        <Link href="/mla">MLAs</Link><Link href="/lok-sabha">Lok Sabha</Link><Link href="/rajya-sabha">Rajya Sabha</Link><Link href="/map">Map</Link>
+        {PAGES.map(([href, label]) => <Link key={href} href={href} aria-current={href === current ? "page" : undefined}>{label}</Link>)}
       </nav>
     </header>
   );

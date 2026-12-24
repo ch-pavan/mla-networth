@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import IndiaMap, { type MapView, type SeatRow, type StateAggregate } from "../components/IndiaMap";
+import { SiteHeader } from "../components/SiteChrome";
 import { toMapStateName } from "../../lib/geo-names";
 import { formatRupees } from "../../lib/format-money";
 import { profilePath } from "../../lib/profile-url";
@@ -211,15 +211,7 @@ export default function MapPage() {
     <>
       <a className="skipLink" href="#main-content">Skip to map</a>
       <main className="mapPage" id="main-content">
-        <header className="topbar personNav">
-          <Link className="brand" href="/" aria-label="NetaWorth home">
-            <span className="brandMark">न</span><span>NETA<strong>WORTH</strong></span>
-          </Link>
-          <nav aria-label="Primary">
-            <Link href="/">Home</Link>
-            <Link href="/map" aria-current="page">Map</Link>
-          </nav>
-        </header>
+        <SiteHeader current="/map" />
 
         <section className="mapHero">
           <span className="sectionNo">MAP / AGGREGATE WEALTH</span>
@@ -237,11 +229,11 @@ export default function MapPage() {
               <small>{activeState ? "state aggregate assets" : "national aggregate assets"}</small>
             </div>
             <div>
-              <b>{activeState ? (seatsByState[activeState]?.length ?? 0) : (recordCount ?? "…")}</b>
+              <b>{activeState ? (seatsByState[activeState]?.length ?? 0).toLocaleString("en-IN") : (recordCount?.toLocaleString("en-IN") ?? "…")}</b>
               <small>{activeState ? "records in view" : "records indexed"}</small>
             </div>
             <div>
-              <b>{activeState ? (selectedAggregate?.knownCount ?? 0) : nationalKnownCount}</b>
+              <b>{(activeState ? (selectedAggregate?.knownCount ?? 0) : nationalKnownCount).toLocaleString("en-IN")}</b>
               <small>asset amounts available</small>
             </div>
           </div>

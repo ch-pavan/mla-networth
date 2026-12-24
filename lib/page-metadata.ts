@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SITE_NAME, absoluteUrl } from "./site";
 
-const socialImage = { url: absoluteUrl("/og.png"), width: 1731, height: 909, alt: "NetaWorth: declared assets of India’s elected representatives" };
+const socialImage = { url: absoluteUrl("/og.png"), width: 1200, height: 630, alt: "NetaWorth: declared assets of India’s elected representatives" };
 
 /** Every indexable page names its own address, so Google never treats it as a copy of the home page. */
 export function pageMetadata({ title, description, path }: { title: string; description: string; path: string }): Metadata {
