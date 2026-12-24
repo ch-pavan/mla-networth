@@ -82,7 +82,7 @@ python3 scripts/extract-adr-report.py <path-to-reviewed-report.pdf> public/data/
 python3 scripts/extract-adr-rajya-sabha.py <path-to-reviewed-report.pdf> public/data/rajya-sabha-sitting-mps.json
 ```
 
-Both extractors stop if the rows differ from the totals printed in the report; update those totals, the page range and the source URL for a new report. Deaths, resignations, disqualifications and by-elections since a source was published go in `data/seat-changes.json`, each with a date and a source link; `npm run data:seat-changes` applies them. When a newer report already covers an entry, delete it. Then rebuild everything that depends on the snapshots, in this order:
+Both extractors stop if the rows differ from the totals printed in the report; update those totals, the page range and the source URL for a new report. Deaths, resignations, disqualifications, by-elections and party switches since a source was published go in `data/seat-changes.json`, each with a date and a source link; `npm run data:seat-changes` applies them. When a newer report already covers an entry, delete it. Then rebuild everything that depends on the snapshots, in this order:
 
 ```bash
 npm run data:rajyasabha:myneta
@@ -136,7 +136,7 @@ Never commit source PDFs/credentials without review. D1 is not part of productio
 | `npm run data:history` | Refresh recontest history |
 | `npm run data:loksabha` | Refresh Lok Sabha candidates, winners, sitting MPs |
 | `npm run data:rajyasabha` | Extract Rajya Sabha sitting MPs from ADR PDF |
-| `npm run data:seat-changes` | Apply deaths, resignations and by-elections to the sitting lists |
+| `npm run data:seat-changes` | Apply deaths, resignations, by-elections and party switches to the sitting lists |
 | `npm run data:person-links` | Find each sitting member's older affidavits and check they are the same person's |
 | `npm run data:profiles` | Rebuild the per-person page data |
 | `npm run data:match-geo` | Match assembly constituencies to AC geo |

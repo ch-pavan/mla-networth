@@ -24,6 +24,7 @@ export type Profile = {
   panDeclared: boolean | null;
   rank: number;
   affidavitUrl: string | null;
+  note?: string;
   history: [year: number, assets: number, sourceUrl: string][];
 };
 

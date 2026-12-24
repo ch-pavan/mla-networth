@@ -128,7 +128,7 @@ const report = [];
 
 async function linkMember(record, chamber) {
   let affidavitUrl = currentAffidavit(record, chamber);
-  const page = affidavitUrl ? await open(affidavitUrl) : null;
+  const page = affidavitUrl?.includes("myneta.info") ? await open(affidavitUrl) : null;
   const party = rowsByUrl.get(affidavitUrl)?.party ?? record.party;
   const self = { name: record.name, party, year: record.electionYear, age: page?.age ?? record.age, relative: page?.relative ?? null, seat: record.constituency, female: record.gender === "F" };
   const linked = new Map();

@@ -3,6 +3,7 @@ const PARTY_NAMES: [pattern: RegExp, names: string][] = [
   [/^BJP$/, "Bharatiya Janata Party"],
   [/^INC$/, "Indian National Congress"],
   [/^M?AITC$/, "TMC All India Trinamool Congress"],
+  [/^Nationalist Citizens/, "NCPI"],
   [/^TDP$/, "Telugu Desam Party"],
   [/^SP$/, "Samajwadi Party"],
   [/^AAP$/, "Aam Aadmi Party"],

@@ -9,7 +9,7 @@ const seatKey = ({ state, constituency, name }) => `${state}|${constituency}|${n
 
 test("every recorded seat change is applied, dated and sourced", async () => {
   const { asOf, houses } = await json("../data/seat-changes.json");
-  for (const { file, changes } of Object.values(houses)) {
+  for (const { file, changes, partyChanges = [] } of Object.values(houses)) {
     const snapshot = await json(`../${file}`);
     const members = new Set(snapshot.records.map(seatKey));
     assert.equal(snapshot.meta.seatsCheckedOn, asOf, `${file}: run npm run data:seat-changes`);
@@ -18,6 +18,14 @@ test("every recorded seat change is applied, dated and sourced", async () => {
       assert.ok(change.reason && /^\d{4}-\d{2}(-\d{2})?$/.test(change.date) && change.date <= asOf, change.name);
       assert.match(change.sourceUrl, /^https:\/\//);
       if (change.replacement) assert.ok(members.has(seatKey({ ...change, name: change.replacement.name })), change.replacement.name);
+    }
+    for (const change of partyChanges) {
+      assert.ok(change.reason && /^\d{4}-\d{2}(-\d{2})?$/.test(change.date) && change.date <= asOf, change.to);
+      assert.match(change.sourceUrl, /^https:\/\//);
+      for (const member of change.members) {
+        const record = snapshot.records.find((entry) => seatKey(entry) === seatKey(member));
+        assert.deepEqual([record?.party, record?.electedParty], [change.to, change.from], member.name);
+      }
     }
   }
 });
@@ -68,7 +76,7 @@ test("Lok Sabha snapshot is the 2024 winners plus reviewed seat changes", async 
     assert.equal(record.criminalCases, candidate.criminalCases);
     assert.equal(record.education, candidate.education);
     assert.equal(record.name, candidate.name);
-    assert.equal(record.party, candidate.party);
+    assert.equal(record.electedParty ?? record.party, candidate.party);
     assert.equal(record.candidateUrl, candidate.candidateUrl);
     assert.ok(record.age === null || (Number.isInteger(record.age) && record.age >= 25));
     assert.equal(record.seriousCriminalCases, null);
@@ -93,21 +101,21 @@ test("Rajya Sabha snapshot preserves report scope and unknown values", async () 
       asOf: "2026-11",
       published: "2026-11-02",
       sittingMps: 232,
-      analyzedRecords: 228,
-      recordCount: 228,
+      analyzedRecords: 229,
+      recordCount: 229,
       vacantSeats: 1,
-      affidavitsUnavailable: 4,
+      affidavitsUnavailable: 3,
     },
   );
-  assert.equal(snapshot.records.length, 228);
-  // Totals printed in ADR's November 2026 report (₹26,508 crore), less the two members removed by data/seat-changes.json.
-  assert.equal(Math.floor(snapshot.records.reduce((sum, record) => sum + record.assets, 0) / 1e7), 26498);
+  assert.equal(snapshot.records.length, 229);
+  // Totals printed in ADR's November 2026 report (₹26,508 crore), less the two members removed by data/seat-changes.json and before the one it adds.
+  assert.equal(Math.floor(snapshot.records.filter((record) => record.name !== "Hardeep Singh Puri").reduce((sum, record) => sum + record.assets, 0) / 1e7), 26498);
   assert.equal(snapshot.records.filter((record) => record.assets > 1e9).length, 32);
   assert.ok(snapshot.meta.affidavitMatches >= 200);
   // Fields copied from MyNeta exist only on rows whose affidavit matched exactly.
   assert.ok(snapshot.records.every((record) => record.candidateUrl || record.criminalCases === null));
   assert.ok(snapshot.records.every((record) => record.seriousCriminalCases === null));
-  assert.deepEqual(snapshot.records.map((record) => record.rank), Array.from({ length: 228 }, (_, index) => index + 1));
+  assert.deepEqual(snapshot.records.map((record) => record.rank), Array.from({ length: 229 }, (_, index) => index + 1));
   assert.ok(snapshot.records.every((record, index) => index === 0 || snapshot.records[index - 1].assets >= record.assets));
   assert.ok(!snapshot.records.some((record) => ["Chattisgarh", "Jammu And Kashmir", "NCT Of Delhi"].includes(record.state)));
   assert.ok(snapshot.records.some((record) => record.state === "Chhattisgarh"));

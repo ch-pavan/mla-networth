@@ -14,7 +14,8 @@ const parties = (query) => new Set(searchPeople(people, query).map((person) => p
 
 test("search finds parties by the short names people use", () => {
   assert.ok(parties("TVK").has("Tamilaga Vettri Kazhagam"));
-  assert.ok(parties("TMC").has("AITC") && parties("TMC").has("MAITC"));
+  assert.ok(parties("TMC").has("MAITC"));
+  assert.ok(parties("NCPI").has("Nationalist Citizens Party of India"));
   assert.ok(parties("congress").has("INC"));
   assert.ok(parties("AIMIM").size > 0);
   assert.ok(parties("jdu").has("JD(U)"));

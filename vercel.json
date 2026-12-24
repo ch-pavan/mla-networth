@@ -24,6 +24,21 @@
       ],
       "destination": "https://netaworth.app/:path",
       "permanent": true
+    },
+    {
+      "source": "/mla/punjab/mohinder-bhagat-jalandhar-west-bye-election-on-10-07-2024",
+      "destination": "/mla/punjab/mohinder-bhagat-jalandhar-west",
+      "permanent": true
+    },
+    {
+      "source": "/mla/sikkim/satish-chandra-rai-namchi-singhithang-bye-election-on-13-11-2024",
+      "destination": "/mla/sikkim/satish-chandra-rai-namchi-singhithang",
+      "permanent": true
+    },
+    {
+      "source": "/mla/tamil-nadu/kmaragatham-kumaravel-madurantakam-bye-election-on-06-10-2026",
+      "destination": "/mla/tamil-nadu/kmaragatham-kumaravel-madurantakam",
+      "permanent": true
     }
   ]
 }

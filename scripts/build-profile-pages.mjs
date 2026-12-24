@@ -66,6 +66,7 @@ for (const [chamber, snapshot] of [["assembly", assembly], ["lok_sabha", lokSabh
       panDeclared: record.panDeclared,
       rank: record.rank,
       affidavitUrl: affidavit ?? null,
+      ...(record.note && { note: record.note }),
       history: history.map((point) => [point.year, point.assets, point.sourceUrl]),
     });
   }

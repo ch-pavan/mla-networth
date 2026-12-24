@@ -37,7 +37,7 @@ export default function AboutPage() {
           <section id="data">
             <span>01 / DATA</span><h2>What the figures mean</h2>
             <p>Every financial figure is transcribed from a candidate&apos;s self-sworn election affidavit. “Net worth” means declared total assets minus declared liabilities. It is not an independently audited estimate of market wealth.</p>
-            <p>Sitting MLAs come from ADR’s December 2026 report, Rajya Sabha MPs from its November 2026 report, and Lok Sabha MPs are the winners of the 2024 general election and later by-elections. Members who died, resigned or were disqualified by 24 December 2026 have been removed. Party is the one on the source record, so later switches may not show. Historical comparisons and election archives are derived from published MyNeta records, with Election Commission affidavits treated as the primary source for verification.</p>
+            <p>Sitting MLAs come from ADR’s December 2026 report, Rajya Sabha MPs from its November 2026 report, and Lok Sabha MPs are the winners of the 2024 general election and later by-elections. Members who died, resigned or were disqualified by 24 December 2026 have been removed. Party is the one in those reports; for Lok Sabha MPs it is the party they won for, updated for switches up to 24 December 2026. Historical comparisons and election archives are derived from published MyNeta records, with Election Commission affidavits treated as the primary source for verification.</p>
           </section>
           <section id="methodology">
             <span>02 / METHODOLOGY</span><h2>How records are connected</h2>

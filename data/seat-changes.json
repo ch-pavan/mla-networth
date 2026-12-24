@@ -3,9 +3,7 @@
   "houses": {
     "assembly": {
       "file": "public/data/adr-sitting-mlas.json",
-      "meta": {
-        "note": "Self-declared affidavit values. Not independently audited market wealth. ADR analysed 4,084 of 4,123 seats as of November 2026. Seven of those members no longer held their seats on 24 December 2026 and were removed; see data/seat-changes.json."
-      },
+      "meta": { "note": "Self-declared affidavit values. Not independently audited market wealth. ADR analysed 4,084 of 4,123 seats as of November 2026. Seven of those members no longer held their seats on 24 December 2026 and were removed; see data/seat-changes.json." },
       "changes": [
         { "state": "Karnataka", "constituency": "DHARWAD", "name": "Vinay Kulkarni", "reason": "Disqualified after a murder conviction", "date": "2026-04-15", "sourceUrl": "https://www.deccanchronicle.com/southern-states/karnataka/dharwad-assembly-seats-falls-vacant-after-mlas-disqualification-1954243" },
         { "state": "Himachal Pradesh", "constituency": "RAMPUR (SC)", "name": "Nand Lal", "reason": "Died", "date": "2026-11-03", "sourceUrl": "https://www.uniindia.com/north-india/himachal-nand-lal-passes-away-at-72/234122" },
@@ -18,39 +16,117 @@
     },
     "lok_sabha": {
       "file": "public/data/lok-sabha-sitting-mps.json",
-      "meta": {
-        "title": "Sitting Lok Sabha MPs: affidavit snapshot, December 2026",
-        "datasetType": "sitting_mps",
-        "asOf": "2026-12",
-        "totalSeats": 543,
-        "note": "Winners of the 2024 Lok Sabha general election, updated to 24 December 2026 for the seats that changed since; see data/seat-changes.json. Party is the one on the winning affidavit, so later switches are not shown. Age (and gender when published) are filled from MyNeta candidate profile pages. Assets and liabilities are self-declared, not audited market wealth."
-      },
+      "meta": { "title": "Sitting Lok Sabha MPs: affidavit snapshot, December 2026", "datasetType": "sitting_mps", "asOf": "2026-12", "totalSeats": 543, "note": "Winners of the 2024 Lok Sabha general election, updated to 24 December 2026 for the seats that changed since; see data/seat-changes.json. Party is the current one; where it differs from the winning affidavit, electedParty keeps the original. Age (and gender when published) are filled from MyNeta candidate profile pages. Assets and liabilities are self-declared, not audited market wealth." },
       "changes": [
         {
-          "state": "Kerala", "constituency": "WAYANAD", "name": "Rahul Gandhi", "reason": "Resigned to keep the Rae Bareli seat", "date": "2024-06-18", "sourceUrl": "https://en.wikipedia.org/wiki/By-elections_to_the_18th_Lok_Sabha",
+          "state": "Kerala",
+          "constituency": "WAYANAD",
+          "name": "Rahul Gandhi",
+          "reason": "Resigned to keep the Rae Bareli seat",
+          "date": "2024-06-18",
+          "sourceUrl": "https://en.wikipedia.org/wiki/By-elections_to_the_18th_Lok_Sabha",
           "replacement": { "electionDate": "2024-11-13", "candidateId": 9673, "name": "Priyanka Gandhi Vadra", "party": "INC", "age": 52, "assets": 775477352, "liabilities": 121031711, "criminalCases": 3, "education": "Graduate" }
         },
         {
-          "state": "Maharashtra", "constituency": "NANDED", "name": "Vasantrao Balwantrao Chavan", "reason": "Died", "date": "2024-08-26", "sourceUrl": "https://en.wikipedia.org/wiki/By-elections_to_the_18th_Lok_Sabha",
+          "state": "Maharashtra",
+          "constituency": "NANDED",
+          "name": "Vasantrao Balwantrao Chavan",
+          "reason": "Died",
+          "date": "2024-08-26",
+          "sourceUrl": "https://en.wikipedia.org/wiki/By-elections_to_the_18th_Lok_Sabha",
           "replacement": { "electionDate": "2024-11-20", "candidateId": 9677, "name": "Chavan Ravindra Vasantrao", "party": "INC", "age": 44, "assets": 55549568, "liabilities": 10356885, "criminalCases": 0, "education": "Post Graduate" }
         },
         {
-          "state": "Assam", "constituency": "NAGAON", "name": "Pradyut Bordoloi", "reason": "Resigned", "date": "2026-03-18", "sourceUrl": "https://en.wikipedia.org/wiki/By-elections_to_the_18th_Lok_Sabha",
+          "state": "Assam",
+          "constituency": "NAGAON",
+          "name": "Pradyut Bordoloi",
+          "reason": "Resigned",
+          "date": "2026-03-18",
+          "sourceUrl": "https://en.wikipedia.org/wiki/By-elections_to_the_18th_Lok_Sabha",
           "replacement": { "electionDate": "2026-10-06", "candidateId": 9708, "name": "Devasish Sharma", "party": "BJP", "age": 59, "assets": 38881516, "liabilities": 280000, "criminalCases": 0, "education": "Graduate" }
         },
         { "state": "West Bengal", "constituency": "BASIRHAT", "name": "Sk Nurul Islam", "reason": "Died", "date": "2024-09-25", "sourceUrl": "https://en.wikipedia.org/wiki/By-elections_to_the_18th_Lok_Sabha" },
         { "state": "Meghalaya", "constituency": "SHILLONG (ST)", "name": "Dr. Ricky Andrew J. Syngkon", "reason": "Died", "date": "2026-02-19", "sourceUrl": "https://en.wikipedia.org/wiki/By-elections_to_the_18th_Lok_Sabha" },
         { "state": "Jammu and Kashmir", "constituency": "SRINAGAR", "name": "Aga Syed Ruhullah Mehdi", "reason": "Resigned", "date": "2026-11-03", "sourceUrl": "https://en.wikipedia.org/wiki/By-elections_to_the_18th_Lok_Sabha" },
         { "state": "West Bengal", "constituency": "TAMLUK", "name": "Abhijit Gangopadhyay", "reason": "Died", "date": "2026-12-01", "sourceUrl": "https://en.wikipedia.org/wiki/By-elections_to_the_18th_Lok_Sabha" }
+      ],
+      "partyChanges": [
+        {
+          "from": "AITC",
+          "to": "Nationalist Citizens Party of India",
+          "reason": "Left the Trinamool Congress and merged with the NCPI",
+          "date": "2026-06-14",
+          "sourceUrl": "https://www.newsbytesapp.com/news/politics/supreme-court-issues-notice-to-20-rebel-tmc-mps/story",
+          "members": [
+            { "state": "West Bengal", "constituency": "JANGIPUR", "name": "Khalilur Rahaman" },
+            { "state": "West Bengal", "constituency": "BAHARAMPUR", "name": "Pathan Yusuf" },
+            { "state": "West Bengal", "constituency": "GHATAL", "name": "Adhikari Deepak (Dev)" },
+            { "state": "West Bengal", "constituency": "HOOGHLY", "name": "Rachna Banerjee" },
+            { "state": "West Bengal", "constituency": "BANKURA", "name": "Arup Chakraborty" },
+            { "state": "West Bengal", "constituency": "BIRBHUM", "name": "Satabdi Roy" },
+            { "state": "West Bengal", "constituency": "KOLKATA UTTAR", "name": "Bandyopadhyay Sudip" },
+            { "state": "West Bengal", "constituency": "BARASAT", "name": "Kakoli Ghosh Dastidar" },
+            { "state": "West Bengal", "constituency": "MEDINIPUR", "name": "June Maliah" },
+            { "state": "West Bengal", "constituency": "BARDHAMAN PURBA (SC)", "name": "Dr. Sharmila Sarkar" },
+            { "state": "West Bengal", "constituency": "BARRACKPUR", "name": "Partha Bhowmick" },
+            { "state": "West Bengal", "constituency": "MURSHIDABAD", "name": "Abu Taher Khan" },
+            { "state": "West Bengal", "constituency": "COOCH BEHAR (SC)", "name": "Jagadish Chandra Barma Basunia" },
+            { "state": "West Bengal", "constituency": "MATHURAPUR (SC)", "name": "Bapi Haldar" },
+            { "state": "West Bengal", "constituency": "KOLKATA DAKSHIN", "name": "Mala Roy" },
+            { "state": "West Bengal", "constituency": "JHARGRAM (ST)", "name": "Kalipada Saren Kherwal" },
+            { "state": "West Bengal", "constituency": "BOLPUR", "name": "Asit Kumar Mal" },
+            { "state": "West Bengal", "constituency": "HOWRAH", "name": "Prasun Banerjee" },
+            { "state": "West Bengal", "constituency": "JADAVPUR", "name": "Sayani Ghosh" },
+            { "state": "West Bengal", "constituency": "ARAMBAG (SC)", "name": "Mitali Bag" }
+          ]
+        },
+        {
+          "from": "AITC",
+          "to": "MAITC",
+          "reason": "The Election Commission froze the AITC name and gave this faction the name Mamata All India Trinamool Congress",
+          "date": "2026-09",
+          "sourceUrl": "https://www.thehansindia.com/kolkata/eci-allots-new-names-symbols-to-rival-trinamool-factions-1123207",
+          "members": [
+            { "state": "West Bengal", "constituency": "ASANSOL", "name": "Shatrughan Prasad Sinha" },
+            { "state": "West Bengal", "constituency": "SREERAMPUR", "name": "Kalyan Banerjee" },
+            { "state": "West Bengal", "constituency": "BURDWAN - DURGAPUR", "name": "Azad Kirti Jha" },
+            { "state": "West Bengal", "constituency": "JAYNAGAR (SC)", "name": "Pratima Mondal" },
+            { "state": "West Bengal", "constituency": "DUM DUM", "name": "Sougata Ray" },
+            { "state": "West Bengal", "constituency": "ULUBERIA", "name": "Sajda Ahmed" },
+            { "state": "West Bengal", "constituency": "KRISHNANAGAR", "name": "Mahua Moitra" },
+            { "state": "West Bengal", "constituency": "DIAMOND HARBOUR", "name": "Abhishek Banerjee" }
+          ]
+        },
+        {
+          "from": "ShivSena (Uddhav Balasaheb Thackeray)",
+          "to": "Shiv Sena",
+          "reason": "Joined the Shiv Sena; the Speaker approved the merger",
+          "date": "2026-07-18",
+          "sourceUrl": "https://aninews.in/news/national/general-news/lok-sabha-speaker-approves-merger-of-six-ubt-sena-mps-with-shiv-sena-separate-seating-for-tmc-rebels20260718195909/",
+          "members": [
+            { "state": "Maharashtra", "constituency": "YAVATMAL - WASHIM", "name": "Sanjay Uttamrao Deshmukh" },
+            { "state": "Maharashtra", "constituency": "PARBHANI", "name": "Jadhav Sanjay ( Bandu ) Haribhau" },
+            { "state": "Maharashtra", "constituency": "SHIRDI (SC)", "name": "Bhausaheb Rajaram Wakchaure" },
+            { "state": "Maharashtra", "constituency": "HINGOLI", "name": "Aashtikar Patil Nagesh Bapurao" },
+            { "state": "Maharashtra", "constituency": "OSMANABAD", "name": "Omprakash Bhupalsinh Alias Pavan Rajenimbalkar" },
+            { "state": "Maharashtra", "constituency": "MUMBAI NORTH - EAST", "name": "Sanjay Dina Patil" }
+          ]
+        }
       ]
     },
     "rajya_sabha": {
       "file": "public/data/rajya-sabha-sitting-mps.json",
-      "meta": {
-        "note": "Self-declared affidavit values from ADR's November 2026 sitting Rajya Sabha report. Not independently audited market wealth. ADR analysed 230 of 233 sitting MPs; affidavits for three MPs were unavailable. The 11 MPs elected in October 2026 are included. By 24 December 2026 two of the 230 had left: one seat is vacant and the other member's successor, Hardeep Singh Puri, has no published affidavit figures yet; see data/seat-changes.json. Liabilities, case counts and education come from the matching MyNeta affidavit when its declared assets are identical, and stay null otherwise."
-      },
+      "meta": { "note": "Self-declared affidavit values from ADR's November 2026 sitting Rajya Sabha report. Not independently audited market wealth. ADR analysed 230 of 233 sitting MPs; affidavits for three MPs were unavailable. The 11 MPs elected in October 2026 are included. By 24 December 2026 two of the 230 had left: one seat is vacant and Hardeep Singh Puri, elected to the other, is added from his own affidavit; see data/seat-changes.json. Liabilities, case counts and education come from the matching MyNeta affidavit when its declared assets are identical, and stay null otherwise." },
       "changes": [
-        { "state": "Madhya Pradesh", "constituency": "Rajya Sabha", "name": "Dr. L. Murugan", "reason": "Resigned", "date": "2026-10-13", "sourceUrl": "https://www.businesstoday.in/india/story/hardeep-singh-puri-elected-unopposed-to-rajya-sabha-from-madhya-pradesh-566051-2026-11-05", "successorWithoutAffidavit": "Hardeep Singh Puri" },
+        {
+          "state": "Madhya Pradesh",
+          "constituency": "Rajya Sabha",
+          "name": "Dr. L. Murugan",
+          "reason": "Resigned",
+          "date": "2026-10-13",
+          "sourceUrl": "https://www.businesstoday.in/india/story/hardeep-singh-puri-elected-unopposed-to-rajya-sabha-from-madhya-pradesh-566051-2026-11-05",
+          "replacement": { "name": "Hardeep Singh Puri", "party": "BJP", "age": 74, "gender": "M", "termFrom": 2026, "termTo": 2030, "movableAssets": 172083649, "immovableAssets": 290000000, "liabilities": 0, "criminalCases": 0, "education": "Post Graduate", "candidateUrl": "https://ceoelection.mp.gov.in/Links/RS2026/hardeepsinghpuribyers2026.pdf", "note": "His affidavit also lists his wife’s US bank deposit of $290,658 and her flat in Switzerland, valued at 3 million Swiss francs. It gives no rupee value for either, so they are not in the total." }
+        },
         { "state": "Maharashtra", "constituency": "Rajya Sabha", "name": "Ramrao Wadkute", "reason": "Died", "date": "2026-11-22", "sourceUrl": "https://www.millenniumpost.in/big-stories/rajya-sabha-proceedings-adjourned-till-2-pm-to-mourn-death-of-sitting-mp-685392" }
       ]
     }

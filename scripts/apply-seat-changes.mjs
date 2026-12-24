@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Bring the three sitting-member snapshots up to date with data/seat-changes.json:
- * deaths, resignations, disqualifications and by-elections since each source was published.
+ * deaths, resignations, disqualifications, by-elections and party switches since each source was published.
  * Run it after extracting or rebuilding a snapshot. Running it twice changes nothing.
  */
 import { readFile } from "node:fs/promises";
@@ -36,12 +36,43 @@ function byElectionRecord(change) {
   };
 }
 
-for (const [house, { file, meta, changes }] of Object.entries(houses)) {
+/** Rajya Sabha rows keep the shape of ADR's appendix. Assets are the rupee totals on the affidavit. */
+function rajyaSabhaRecord(change) {
+  const { name, party, age, gender, termFrom, termTo, movableAssets, immovableAssets, liabilities, criminalCases, education, candidateUrl, note } = change.replacement;
+  return {
+    rank: null,
+    name,
+    state: change.state,
+    term: `(${termFrom}-${termTo})`,
+    termFrom,
+    termTo,
+    electionYear: termFrom,
+    party,
+    age,
+    gender,
+    movableAssets,
+    immovableAssets,
+    assets: movableAssets + immovableAssets,
+    liabilities,
+    criminalCases,
+    seriousCriminalCases: null,
+    education,
+    panDeclared: true,
+    constituency: "Rajya Sabha",
+    chamber: "rajya_sabha",
+    candidateUrl,
+    ...(note && { note }),
+  };
+}
+
+const REPLACEMENTS = { lok_sabha: byElectionRecord, rajya_sabha: rajyaSabhaRecord };
+
+for (const [house, { file, meta, changes, partyChanges = [] }] of Object.entries(houses)) {
   const snapshot = JSON.parse(await readFile(file, "utf8"));
   let applied = 0;
   for (const change of changes) {
     const label = `${change.name}, ${change.constituency}, ${change.state}`;
-    if (change.replacement && house !== "lok_sabha") throw new Error(`${label}: only Lok Sabha replacements are supported`);
+    if (change.replacement && !REPLACEMENTS[house]) throw new Error(`${label}: replacements are not supported for ${house}`);
     const atSeat = (name) => snapshot.records.filter((record) => (
       record.state === change.state && record.constituency === change.constituency && record.name === name
     ));
@@ -57,12 +88,22 @@ for (const [house, { file, meta, changes }] of Object.entries(houses)) {
     snapshot.records.splice(snapshot.records.indexOf(leaving[0]), 1);
     applied += 1;
     if (change.replacement) {
-      snapshot.records.push(byElectionRecord(change));
+      snapshot.records.push(REPLACEMENTS[house](change));
     } else if (change.successorWithoutAffidavit) {
       snapshot.meta.affidavitsUnavailable += 1;
     } else {
       snapshot.meta.vacantSeats = (snapshot.meta.vacantSeats ?? 0) + 1;
       if (snapshot.meta.sittingMps) snapshot.meta.sittingMps -= 1;
+    }
+  }
+  for (const { from, to, members } of partyChanges) {
+    for (const member of members) {
+      const record = snapshot.records.find((entry) => entry.state === member.state && entry.constituency === member.constituency && entry.name === member.name);
+      if (!record) throw new Error(`${member.name}, ${member.constituency}, ${member.state}: not in ${file}`);
+      if (record.party === to) continue;
+      if (record.party !== from) throw new Error(`${member.name}: expected ${from}, found ${record.party}`);
+      Object.assign(record, { party: to, electedParty: from });
+      applied += 1;
     }
   }
   if (applied === 0) {

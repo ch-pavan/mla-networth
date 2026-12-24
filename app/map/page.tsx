@@ -187,7 +187,7 @@ export default function MapPage() {
     }
     return activeState
       ? "Analyzed Rajya Sabha MPs from this state, ranked by declared assets."
-      : "States are colored by declared assets from 228 sitting Rajya Sabha MPs. Tap a state to list records.";
+      : "States are colored by declared assets from 229 sitting Rajya Sabha MPs. Tap a state to list records.";
   })();
 
   const recordCount = mapView === "assembly"

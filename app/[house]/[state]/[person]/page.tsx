@@ -108,6 +108,7 @@ export default async function PersonPage({ params }: Props) {
               That ranks {person.rank.toLocaleString("en-IN")} of {source.count.toLocaleString("en-IN")} {plural} nationally{people.length > 1 ? ` and ${position + 1} of ${people.length} in ${state}` : ""}.
               {growth !== null && ` The earliest matched affidavit, from ${firstYear}, listed ${money(firstAssets)}.`}
             </p>
+            {person.note && <p className="personNote">{person.note}</p>}
             <div className="personMetrics">
               <article><small>Declared assets</small><b>{money(person.assets)}</b></article>
               <article><small>Liabilities</small><b>{money(person.liabilities, "Not listed")}</b></article>
@@ -136,7 +137,7 @@ export default async function PersonPage({ params }: Props) {
           <aside className="personFacts">
             <h2>Record details</h2>
             <dl>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-            {person.affidavitUrl && <a href={person.affidavitUrl} target="_blank" rel="noreferrer">Open the affidavit on MyNeta</a>}
+            {person.affidavitUrl && <a href={person.affidavitUrl} target="_blank" rel="noreferrer">{person.affidavitUrl.includes("myneta.info") ? "Open the affidavit on MyNeta" : "Open the affidavit"}</a>}
             {person.affidavitUrl !== source.sourceUrl && <a href={source.sourceUrl} target="_blank" rel="noreferrer">Open the national source</a>}
             <p>These figures are self-declared, not audited. A change in assets does not by itself show wrongdoing. <Link href="/about#corrections">Report a mistake</Link></p>
           </aside>

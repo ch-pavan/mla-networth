@@ -1,9 +1,9 @@
 {
   "meta": {
-    "generatedAt": "2026-12-24T17:27:56.372Z",
+    "generatedAt": "2026-12-24T19:21:43.548Z",
     "snapshot": "adr-sitting-mlas.json",
-    "total": 4084,
-    "matched": 3735,
+    "total": 4077,
+    "matched": 3732,
     "matchRate": 0.915,
     "normalize": "uppercase, strip punctuation/reservation suffixes, token fuzzy ≥0.8"
   },
@@ -72,29 +72,29 @@
       "rate": 0.989
     },
     "Himachal Pradesh": {
-      "total": 68,
-      "matched": 68,
+      "total": 67,
+      "matched": 67,
       "unmatched": 0,
       "ambiguous": 0,
       "rate": 1
     },
     "Jammu Kashmir": {
-      "total": 90,
+      "total": 89,
       "matched": 46,
       "unmatched": 37,
-      "ambiguous": 7,
-      "rate": 0.511
+      "ambiguous": 6,
+      "rate": 0.517
     },
     "Jharkhand": {
-      "total": 79,
-      "matched": 65,
+      "total": 78,
+      "matched": 64,
       "unmatched": 3,
       "ambiguous": 11,
-      "rate": 0.823
+      "rate": 0.821
     },
     "Karnataka": {
-      "total": 221,
-      "matched": 193,
+      "total": 220,
+      "matched": 192,
       "unmatched": 28,
       "ambiguous": 0,
       "rate": 0.873
@@ -121,11 +121,11 @@
       "rate": 0.941
     },
     "Manipur": {
-      "total": 58,
-      "matched": 50,
+      "total": 57,
+      "matched": 49,
       "unmatched": 2,
       "ambiguous": 6,
-      "rate": 0.862
+      "rate": 0.86
     },
     "Meghalaya": {
       "total": 60,
@@ -164,10 +164,10 @@
     },
     "Punjab": {
       "total": 117,
-      "matched": 112,
-      "unmatched": 5,
+      "matched": 113,
+      "unmatched": 4,
       "ambiguous": 0,
-      "rate": 0.957
+      "rate": 0.966
     },
     "Rajasthan": {
       "total": 200,
@@ -178,17 +178,17 @@
     },
     "Sikkim": {
       "total": 32,
-      "matched": 24,
-      "unmatched": 5,
+      "matched": 25,
+      "unmatched": 4,
       "ambiguous": 3,
-      "rate": 0.75
+      "rate": 0.781
     },
     "Tamil Nadu": {
-      "total": 227,
+      "total": 226,
       "matched": 191,
-      "unmatched": 25,
+      "unmatched": 24,
       "ambiguous": 11,
-      "rate": 0.841
+      "rate": 0.845
     },
     "Telangana": {
       "total": 117,
@@ -219,8 +219,8 @@
       "rate": 0.886
     },
     "West Bengal": {
-      "total": 293,
-      "matched": 283,
+      "total": 292,
+      "matched": 282,
       "unmatched": 8,
       "ambiguous": 2,
       "rate": 0.966
@@ -5203,13 +5203,6 @@
       "geoName": "Vejalpur",
       "acNo": 42,
       "adrConstituency": "VEJALPUR"
-    },
-    "Karnataka|DHARWAD": {
-      "status": "matched",
-      "method": "exact",
-      "geoName": "Dharwad",
-      "acNo": 71,
-      "adrConstituency": "DHARWAD"
     },
     "Andhra Pradesh|RAJAM": {
       "status": "matched",
@@ -11854,10 +11847,12 @@
       "acNo": 136,
       "adrConstituency": "BAYTOO"
     },
-    "Sikkim|NAMCHI SINGHITHANG BYE ELECTION ON 13 11 2024": {
-      "status": "unmatched",
-      "method": "none",
-      "adrConstituency": "NAMCHI-SINGHITHANG : BYE ELECTION ON 13-11- 2024"
+    "Sikkim|NAMCHI SINGHITHANG": {
+      "status": "matched",
+      "method": "exact",
+      "geoName": "Namchi-Singhithang",
+      "acNo": 11,
+      "adrConstituency": "NAMCHI-SINGHITHANG"
     },
     "Assam|DIBRUGARH": {
       "status": "matched",
@@ -13059,11 +13054,6 @@
       "acNo": 2,
       "adrConstituency": "THIRUBHUVANAI (SC)"
     },
-    "Jammu Kashmir|ANANTNAG": {
-      "status": "ambiguous",
-      "method": "exact-dup",
-      "adrConstituency": "ANANTNAG"
-    },
     "Rajasthan|LALSOT": {
       "status": "matched",
       "method": "exact",
@@ -13888,10 +13878,12 @@
       "acNo": 197,
       "adrConstituency": "JAGDISHPUR"
     },
-    "Punjab|JALANDHAR WEST BYE ELECTION ON 10 07 2024": {
-      "status": "unmatched",
-      "method": "none",
-      "adrConstituency": "JALANDHAR WEST (SC) : BYE ELECTION ON 10-07- 2024"
+    "Punjab|JALANDHAR WEST": {
+      "status": "matched",
+      "method": "exact",
+      "geoName": "Jalandhar West (SC)",
+      "acNo": 34,
+      "adrConstituency": "JALANDHAR WEST (SC)"
     },
     "Manipur|KHUNDRAKPAM": {
       "status": "matched",
@@ -15883,13 +15875,6 @@
       "acNo": 254,
       "adrConstituency": "SRISAILAM"
     },
-    "Tamil Nadu|KOLATHUR": {
-      "status": "matched",
-      "method": "exact",
-      "geoName": "Kolathur",
-      "acNo": 13,
-      "adrConstituency": "KOLATHUR"
-    },
     "Jammu Kashmir|PADDER NAGSENI": {
       "status": "unmatched",
       "method": "none",
@@ -16172,13 +16157,6 @@
       "geoName": "JAMTARA",
       "acNo": 9,
       "adrConstituency": "JAMTARA"
-    },
-    "West Bengal|KAMARHATI": {
-      "status": "matched",
-      "method": "exact",
-      "geoName": "KAMARHATI",
-      "acNo": 112,
-      "adrConstituency": "KAMARHATI"
     },
     "Jammu Kashmir|AKHNOOR": {
       "status": "matched",
@@ -16988,13 +16966,6 @@
       "acNo": 31,
       "adrConstituency": "LUNGLEI EAST (ST)"
     },
-    "Jharkhand|CHAIBASA": {
-      "status": "matched",
-      "method": "exact",
-      "geoName": "CHAIBASA (ST)",
-      "acNo": 52,
-      "adrConstituency": "CHAIBASA (ST)"
-    },
     "Bihar|MADHEPURA": {
       "status": "matched",
       "method": "exact",
@@ -17126,10 +17097,12 @@
       "acNo": 29,
       "adrConstituency": "BAGODAR"
     },
-    "Tamil Nadu|MADURANTAKAM BYE ELECTION ON 06 10 2026": {
-      "status": "unmatched",
-      "method": "none",
-      "adrConstituency": "MADURANTAKAM (SC) : BYE ELECTION ON 06-10- 2026"
+    "Tamil Nadu|MADURANTAKAM": {
+      "status": "matched",
+      "method": "exact",
+      "geoName": "Madurantakam (SC)",
+      "acNo": 35,
+      "adrConstituency": "MADURANTAKAM (SC)"
     },
     "Rajasthan|SAPOTRA": {
       "status": "matched",
@@ -17785,13 +17758,6 @@
       "geoName": "RAJANAGAR",
       "acNo": 99,
       "adrConstituency": "RAJANAGAR"
-    },
-    "Himachal Pradesh|RAMPUR": {
-      "status": "matched",
-      "method": "exact",
-      "geoName": "Rampur (SC)",
-      "acNo": 66,
-      "adrConstituency": "RAMPUR (SC)"
     },
     "Meghalaya|NONGPOH": {
       "status": "matched",
@@ -26937,13 +26903,6 @@
       "geoName": "Suratgarh",
       "acNo": 4,
       "adrConstituency": "SURATGARH"
-    },
-    "Manipur|PATSOI": {
-      "status": "matched",
-      "method": "exact",
-      "geoName": "Patsoi",
-      "acNo": 19,
-      "adrConstituency": "PATSOI"
     },
     "Odisha|REMUNA": {
       "status": "matched",
