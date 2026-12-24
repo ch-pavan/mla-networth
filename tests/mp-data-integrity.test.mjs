@@ -42,8 +42,7 @@ test("Lok Sabha snapshot is an honest, candidate-enriched 2024 winner dataset", 
     assert.equal(record.name, candidate.name);
     assert.equal(record.party, candidate.party);
     assert.equal(record.candidateUrl, candidate.candidateUrl);
-    assert.equal(record.age, null);
-    assert.equal(record.gender, null);
+    assert.ok(record.age === null || (Number.isInteger(record.age) && record.age >= 25));
     assert.equal(record.seriousCriminalCases, null);
     assert.equal(record.panDeclared, null);
     if (index > 0) {
@@ -66,24 +65,24 @@ test("Rajya Sabha snapshot preserves report scope and unknown values", async () 
       affidavitsUnavailable: snapshot.meta.affidavitsUnavailable,
     },
     {
-      asOf: "2026-03-17",
-      published: "2026-03-19",
+      asOf: "2026-11",
+      published: "2026-11-02",
       sittingMps: 233,
-      analyzedRecords: 229,
-      recordCount: 229,
-      vacantSeats: 1,
+      analyzedRecords: 230,
+      recordCount: 230,
+      vacantSeats: 0,
       affidavitsUnavailable: 3,
     },
   );
-  assert.equal(snapshot.records.length, 229);
-  assert.equal(snapshot.records.filter((record) => record.liabilities === null).length, 219);
-  assert.equal(snapshot.records.filter((record) => typeof record.liabilities === "number").length, 10);
-  assert.equal(snapshot.meta.liabilityMatchesFromTopTable, 10);
-  assert.equal(snapshot.meta.liabilityMatchesFromTopTable, snapshot.records.filter((record) => typeof record.liabilities === "number").length);
-  assert.ok(snapshot.records.filter((record) => typeof record.liabilities === "number").every((record) => record.liabilities > 0));
-  assert.ok(snapshot.records.every((record) => record.criminalCases === null));
+  assert.equal(snapshot.records.length, 230);
+  // Totals printed in ADR's November 2026 report.
+  assert.equal(Math.floor(snapshot.records.reduce((sum, record) => sum + record.assets, 0) / 1e7), 26508);
+  assert.equal(snapshot.records.filter((record) => record.assets > 1e9).length, 32);
+  assert.ok(snapshot.meta.affidavitMatches >= 200);
+  // Fields copied from MyNeta exist only on rows whose affidavit matched exactly.
+  assert.ok(snapshot.records.every((record) => record.candidateUrl || record.criminalCases === null));
   assert.ok(snapshot.records.every((record) => record.seriousCriminalCases === null));
-  assert.deepEqual(snapshot.records.map((record) => record.rank), Array.from({ length: 229 }, (_, index) => index + 1));
+  assert.deepEqual(snapshot.records.map((record) => record.rank), Array.from({ length: 230 }, (_, index) => index + 1));
   assert.ok(snapshot.records.every((record, index) => index === 0 || snapshot.records[index - 1].assets >= record.assets));
   assert.ok(!snapshot.records.some((record) => ["Chattisgarh", "Jammu And Kashmir", "NCT Of Delhi"].includes(record.state)));
   assert.ok(snapshot.records.some((record) => record.state === "Chhattisgarh"));

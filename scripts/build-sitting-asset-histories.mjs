@@ -8,7 +8,9 @@ import {
   findRajyaSabhaArchiveMatch,
   findUniqueWinnerMatch,
   indexRowsByNormalizedName,
+  keepProvenRows,
   normalizeArchiveName,
+  normalizeConstituencyLabel,
 } from "./lib/archive-person-history.mjs";
 import {
   createLimiter,
@@ -32,6 +34,7 @@ function mapCandidateRow(record, election) {
   return {
     normalizedName: normalizeArchiveName(record.name),
     name: record.name,
+    party: record.party,
     year: record.electionYear ?? election.electionYear,
     assets,
     sourceUrl: record.candidateUrl,
@@ -49,6 +52,7 @@ function mapWinnerRow(record, chamber) {
   return {
     normalizedName: normalizeArchiveName(record.name),
     name: record.name,
+    party: record.party,
     year: record.electionYear,
     assets: record.assets,
     sourceUrl: record.candidateUrl,
@@ -66,6 +70,7 @@ function mapRajyaSabhaArchiveRow(record) {
   return {
     normalizedName: normalizeArchiveName(record.name),
     name: record.name,
+    party: record.party,
     year: record.year,
     assets: record.assets,
     sourceUrl: record.candidateUrl,
@@ -110,18 +115,12 @@ async function enrichMaskedLokSabhaWinners(winnerRecords, neededNames) {
   return enriched;
 }
 
-function statesAlign(left, right) {
-  if (!left || !right) return true;
-  return String(left).trim().toLowerCase() === String(right).trim().toLowerCase();
-}
-
 function buildChamberHistories({
   snapshotRecords,
   resolveAnchor,
   nameIndex,
   chamber,
   fallbackSourceUrl,
-  sameStateOnly = false,
 }) {
   const out = {};
   let multiYear = 0;
@@ -140,9 +139,13 @@ function buildChamberHistories({
     if (chamber === "rajya_sabha") {
       candidacyRows = candidacyRows.filter((row) => row.chamber === "rajya_sabha");
     }
-    if (sameStateOnly) {
-      candidacyRows = candidacyRows.filter((row) => statesAlign(row.state, record.state));
-    }
+    candidacyRows = keepProvenRows(candidacyRows, {
+      state: record.state,
+      constituency: record.constituency,
+      // The party on the winning affidavit; the snapshot party can be a later switch.
+      party: winnerMatch.party ?? record.party,
+      chamber,
+    });
     const entry = buildSittingHistoryEntry({
       snapshotRecord: record,
       winnerMatch,
@@ -172,7 +175,7 @@ async function main() {
     candidateIndex,
     rajyaSabhaArchive,
   ] = await Promise.all([
-    readJson("public/data/adr-sitting-mlas-2025.json"),
+    readJson("public/data/adr-sitting-mlas.json"),
     readJson("public/data/lok-sabha-sitting-mps.json"),
     readJson("public/data/rajya-sabha-sitting-mps.json"),
     readJson("public/data/adr-winner-archive.json"),
@@ -189,6 +192,17 @@ async function main() {
   const enrichedMasked = await enrichMaskedLokSabhaWinners(lokSabhaWinners.records ?? [], lsNames);
   console.log(`Enriched masked Lok Sabha winner assets from profiles: ${enrichedMasked}`);
 
+  const seatStates = new Map();
+  for (const record of lokSabhaWinners.records ?? []) {
+    const seat = normalizeConstituencyLabel(record.baseConstituency || record.constituency);
+    if (!seatStates.has(seat)) seatStates.set(seat, new Set());
+    seatStates.get(seat).add(record.state);
+  }
+  const lokSabhaState = (seat) => {
+    const states = seatStates.get(normalizeConstituencyLabel(seat));
+    return states?.size === 1 ? [...states][0] : null;
+  };
+
   const candidacyRows = [];
   for (const state of candidateIndex.states) {
     for (const election of state.elections) {
@@ -196,6 +210,7 @@ async function main() {
       const shard = await readJson(file.startsWith("public/") ? file : `public/${file}`);
       for (const record of shard.records ?? []) {
         const mapped = mapCandidateRow(record, election);
+        if (mapped?.state === "Lok Sabha") mapped.state = lokSabhaState(mapped.constituency);
         if (mapped) candidacyRows.push(mapped);
       }
     }
@@ -234,7 +249,7 @@ async function main() {
     },
     nameIndex,
     chamber: "assembly",
-    fallbackSourceUrl: "https://adrindia.org/sites/default/files/All_India_Sitting_MLAs_Report_2025_English.pdf",
+    fallbackSourceUrl: "https://adrindia.org/sites/default/files/Analysis_of_Sitting_MLAs_from_28_State_Assemblies_and_3_Union_Territories_of_India_2026_English.pdf",
   });
 
   const lokSabha = buildChamberHistories({
@@ -300,7 +315,7 @@ async function main() {
       rajyaSabhaSkippedNoWinner: rajyaSabha.skippedNoWinner,
       rajyaSabhaSkippedUnsafe: rajyaSabha.skippedUnsafe,
       rajyaSabhaArchiveRecords: rsArchiveRecords.length,
-      note: "Trails merge imported candidacies/winners for a normalized name (order-insensitive; Chandra Babu→Chandrababu; abbreviated given names like Ch./Chamakura when surname tokens match). Rajya Sabha trails use MyNeta rajsab09aff term-start years. Same-year dual seats prefer the current constituency, then current assets; otherwise that year is omitted without dropping the whole trail. Masked Lok Sabha / RS amounts are filled from candidate profiles when available.",
+      note: "An older affidavit joins a trail only with a matching name (order-insensitive, abbreviated given names allowed), the same state, and either the same seat or the same party plus a name of three or more words that no other candidate shares. Rajya Sabha trails use MyNeta rajsab09aff term-start years. Same-year dual seats prefer the current constituency, then current assets; otherwise that year is omitted without dropping the whole trail. Masked Lok Sabha / RS amounts are filled from candidate profiles when available.",
     },
     assembly: assembly.out,
     lok_sabha: lokSabha.out,

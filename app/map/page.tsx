@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import IndiaMap, { type MapView, type SeatRow, type StateAggregate } from "../components/IndiaMap";
 import { toMapStateName } from "../../lib/geo-names";
 import { formatRupees } from "../../lib/format-money";
+import { profilePath } from "../../lib/profile-url";
 import { publicUrl } from "../../lib/public-url";
 
 type AdrRecord = {
@@ -27,13 +28,7 @@ type AdrSnapshot = {
 type ChamberSeat = SeatRow & { chamber: "assembly" | "lok_sabha" | "rajya_sabha" };
 
 function seatHref(seat: ChamberSeat): string {
-  if (seat.chamber === "lok_sabha" && seat.electionFolder && seat.candidateId) {
-    return publicUrl(`/person?type=candidate&election=${encodeURIComponent(seat.electionFolder)}&id=${seat.candidateId}`);
-  }
-  if (seat.chamber === "rajya_sabha") {
-    return publicUrl(`/person?type=current&chamber=rajya_sabha&rank=${seat.rank}`);
-  }
-  return publicUrl(`/person?type=current&chamber=assembly&rank=${seat.rank}`);
+  return publicUrl(profilePath(seat));
 }
 
 function recordsToSeats(
@@ -111,7 +106,7 @@ export default function MapPage() {
   useEffect(() => {
     const controller = new AbortController();
     void Promise.all([
-      fetch(publicUrl("/data/adr-sitting-mlas-2025.json"), { signal: controller.signal }).then((r) => {
+      fetch(publicUrl("/data/adr-sitting-mlas.json"), { signal: controller.signal }).then((r) => {
         if (!r.ok) throw new Error(`MLA snapshot failed (${r.status})`);
         return r.json() as Promise<AdrSnapshot>;
       }),
@@ -192,7 +187,7 @@ export default function MapPage() {
     }
     return activeState
       ? "Analyzed Rajya Sabha MPs from this state, ranked by declared assets."
-      : "States are colored by declared assets from ADR’s 229 analyzed Rajya Sabha MPs. Tap a state to list records.";
+      : "States are colored by declared assets from ADR’s 230 analyzed Rajya Sabha MPs. Tap a state to list records.";
   })();
 
   const recordCount = mapView === "assembly"
@@ -238,11 +233,11 @@ export default function MapPage() {
           </div>
           <div className="mapHeroStats">
             <div>
-              <b>{recordCount != null ? (activeState ? selectedAssets : nationalAssets) : "—"}</b>
+              <b>{recordCount != null ? (activeState ? selectedAssets : nationalAssets) : "…"}</b>
               <small>{activeState ? "state aggregate assets" : "national aggregate assets"}</small>
             </div>
             <div>
-              <b>{activeState ? (seatsByState[activeState]?.length ?? 0) : (recordCount ?? "—")}</b>
+              <b>{activeState ? (seatsByState[activeState]?.length ?? 0) : (recordCount ?? "…")}</b>
               <small>{activeState ? "records in view" : "records indexed"}</small>
             </div>
             <div>

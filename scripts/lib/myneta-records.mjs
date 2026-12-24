@@ -111,7 +111,8 @@ export function parseMynetaConstituencyLabel(label, containingElectionYear) {
  */
 export function parseRajyaSabhaTermLabel(label) {
   const text = decodeMynetaCell(label);
-  const match = text.match(/^(.*?)\s*\((\d{4})\s*[-–]\s*(\d{4})\)\s*(.*)$/i);
+  // MyNeta writes both "(2022-2028)" and "(03-Apr-2022-02-Apr-2028)".
+  const match = text.match(/^(.*?)\s*\((?:\d{1,2}-[a-z]+-)?(\d{4})\s*[-–]\s*(?:\d{1,2}-[a-z]+-)?(\d{4})\)\s*(.*)$/i);
   if (!match) {
     return { label: text, stateHint: null, termFrom: null, termTo: null, remainder: text };
   }

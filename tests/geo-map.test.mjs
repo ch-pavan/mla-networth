@@ -48,12 +48,12 @@ test("normalizes map state labels across houses", () => {
 
 test("aggregate sitting snapshots sum without person dedup", async () => {
   const [mla, ls, rs] = await Promise.all([
-    readFile(new URL("../public/data/adr-sitting-mlas-2025.json", import.meta.url), "utf8").then(JSON.parse),
+    readFile(new URL("../public/data/adr-sitting-mlas.json", import.meta.url), "utf8").then(JSON.parse),
     readFile(new URL("../public/data/lok-sabha-sitting-mps.json", import.meta.url), "utf8").then(JSON.parse),
     readFile(new URL("../public/data/rajya-sabha-sitting-mps.json", import.meta.url), "utf8").then(JSON.parse),
   ]);
   const total = mla.meta.recordCount + ls.meta.recordCount + rs.meta.recordCount;
-  assert.equal(total, 4092 + 543 + 229);
+  assert.equal(total, 4084 + 543 + 230);
   const byState = new Map();
   for (const record of [...mla.records, ...ls.records, ...rs.records]) {
     const state = toMapStateName(record.state);

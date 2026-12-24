@@ -29,7 +29,7 @@ const anchor = {
 };
 
 test("normalizes filed names consistently", () => {
-  assert.equal(normalizePersonName("  D. K.  Shivakumár's  "), "d k shivakumars");
+  assert.equal(normalizePersonName("  D. K.  Shivakumár's  "), "d k s shivakumar");
   assert.equal(
     normalizePersonName("Chandrababu Naidu Nara"),
     normalizePersonName("Nara Chandra Babu Naidu"),

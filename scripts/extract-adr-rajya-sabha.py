@@ -14,14 +14,15 @@ import pdfplumber
 SOURCE_URL = (
     "https://adrindia.org/sites/default/files/"
     "Analysis_of_Criminal_Background_Financial_Education_Gender_and_other_details_of_"
-    "Sitting_Rajya_Sabha_MPs_March2026_Eng_0.pdf"
+    "Sitting_Rajya_Sabha_MPs_November_2026_Eng.pdf"
 )
 
 STATE_ALIASES = {
     "Chattisgarh": "Chhattisgarh",
-    "Jammu And Kashmir": "Jammu and Kashmir",
     "NCT Of Delhi": "Delhi",
 }
+
+EXPECTED_RECORDS = 230
 
 
 def money(value) -> int | None:
@@ -39,16 +40,16 @@ def clean(value) -> str:
 
 
 def canonical_state(value: str) -> str:
-    state = clean(value)
+    state = re.sub(r"\bAnd\b", "and", clean(value).title()).replace("Nct Of", "NCT Of")
     return STATE_ALIASES.get(state, state)
 
 
 def parse_term(value: str) -> tuple[str | None, int | None, int | None]:
     text = clean(value)
-    match = re.search(r"\((\d{4})\s*[-–]\s*(\d{4})\)", text)
-    if not match:
+    years = [int(year) for year in re.findall(r"(?<!\d)20\d{2}(?!\d)", text)]
+    if len(years) != 2:
         return text or None, None, None
-    return text, int(match.group(1)), int(match.group(2))
+    return f"({years[0]}-{years[1]})", years[0], years[1]
 
 
 def normalize_name(value: str) -> str:
@@ -59,7 +60,7 @@ def extract_asset_rows(pdf_path: Path) -> list[dict]:
     rows: list[dict] = []
     with pdfplumber.open(pdf_path) as doc:
         # Full asset appendix (pages are 1-indexed in ADR kits; pdfplumber is 0-indexed).
-        for page in doc.pages[36:50]:
+        for page in doc.pages[38:51]:
             for table in page.extract_tables() or []:
                 for raw in table:
                     if not raw or len(raw) < 9:
@@ -98,8 +99,8 @@ def extract_asset_rows(pdf_path: Path) -> list[dict]:
     for row in rows:
         by_rank[row["rank"]] = row
     ordered = [by_rank[rank] for rank in sorted(by_rank)]
-    if len(ordered) != 229:
-        raise SystemExit(f"Expected 229 sitting RS asset rows, found {len(ordered)}")
+    if [row["rank"] for row in ordered] != list(range(1, EXPECTED_RECORDS + 1)):
+        raise SystemExit(f"Expected {EXPECTED_RECORDS} sitting RS asset rows, found {len(ordered)}")
     return ordered
 
 
@@ -139,28 +140,27 @@ def main() -> None:
     liability_matches = attach_top_liabilities(pdf_path, records)
     payload = {
         "meta": {
-            "title": "Sitting Rajya Sabha MPs — ADR analysis, March 2026",
+            "title": "Sitting Rajya Sabha MPs: ADR analysis, November 2026",
             "chamber": "rajya_sabha",
             "publisher": "Association for Democratic Reforms",
-            "asOf": "2026-03-17",
-            "published": "2026-03-19",
+            "asOf": "2026-11",
+            "published": "2026-11-02",
             "sourceUrl": SOURCE_URL,
             "primarySource": "Election Commission of India candidate affidavits",
             "sourceSha256": hashlib.sha256(pdf_path.read_bytes()).hexdigest(),
             "extractedAt": datetime.now(timezone.utc).isoformat(),
             "recordCount": len(records),
             "sittingMps": 233,
-            "analyzedRecords": 229,
-            "vacantSeats": 1,
+            "analyzedRecords": len(records),
+            "vacantSeats": 0,
             "affidavitsUnavailable": 3,
             "liabilityMatchesFromTopTable": liability_matches,
             "note": (
-                "Self-declared affidavit values from ADR's March 2026 sitting Rajya Sabha report. "
-                "Not independently audited market wealth. Full liabilities are not published for every MP "
-                f"in the appendix; only {liability_matches} names were matched from the top-liabilities table, "
-                "while unmatched liabilities and case counts remain null. ADR analyzed 229 of 233 "
-                "sitting MPs as of 17 March 2026; one seat was vacant and affidavits for three MPs "
-                "were unavailable. The report was published on 19 March 2026."
+                "Self-declared affidavit values from ADR's November 2026 sitting Rajya Sabha report. "
+                "Not independently audited market wealth. ADR analysed 230 of 233 sitting MPs; affidavits "
+                "for three MPs were unavailable. The 11 MPs elected in "
+                "October 2026 are included. Liabilities, case counts and education come from the matching MyNeta "
+                "affidavit when its declared assets are identical, and stay null otherwise."
             ),
         },
         "records": records,

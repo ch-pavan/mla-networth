@@ -18,7 +18,8 @@ export function formatCrores(value:MoneyValue,unavailable="Unavailable"):string 
   if(amount>=1e5) return withSign(value,`${(amount/1e5).toFixed(2)} Lakh Cr`);
   if(amount>=1000) return withSign(value,`${Math.round(amount).toLocaleString("en-IN")} Cr`);
   if(amount>=1) return withSign(value,`${amount.toFixed(amount<10?1:0)} Cr`);
-  return withSign(value,`${Math.round(amount*100)} L`);
+  if(amount>=0.01) return withSign(value,`${Math.round(amount*100)} L`);
+  return withSign(value,Math.round(amount*1e7).toLocaleString("en-IN"));
 }
 
 export function formatRupees(rupees:MoneyValue,unavailable="Unavailable"):string {

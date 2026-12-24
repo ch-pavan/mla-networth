@@ -4,10 +4,10 @@ export const SITE_URL = "https://netaworth.vercel.app";
 export const SITE_NAME = "NetaWorth";
 
 export const SITE_TITLE =
-  "NetaWorth — Declared assets of India’s MLAs, Lok Sabha & Rajya Sabha MPs";
+  "NetaWorth: net worth and declared assets of India’s MLAs and MPs";
 
 export const SITE_DESCRIPTION =
-  "Search and compare self-declared assets, liabilities and wealth growth of India’s sitting MLAs and MPs from ECI / ADR / MyNeta election affidavits. Open data map and public records.";
+  "Look up the net worth of any sitting MLA or MP in India: declared assets, liabilities, criminal cases and past affidavits, from ECI, ADR and MyNeta records.";
 
 export const SITE_KEYWORDS = [
   "NetaWorth",

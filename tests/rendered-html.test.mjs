@@ -10,16 +10,11 @@ import "./geo-map.test.mjs";
 import "./import-affidavits.test.mjs";
 import "./mp-data-integrity.test.mjs";
 import "./profile-history.test.mjs";
+import "./profile-pages.test.mjs";
 import "./winner-history.test.mjs";
 
 test("ships the NetaWorth product experience", async () => {
-  const [page, layout] = await Promise.all([
-    readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
-  ]);
-  assert.match(layout, /Declared assets of India/i);
-  assert.match(layout, /application\/ld\+json/);
-  assert.match(layout, /schema\.org/);
+  const page = await readFile(new URL("../app/components/HomeExplorer.tsx", import.meta.url), "utf8");
   assert.match(page, /India&apos;s most ambitious public record/);
   assert.match(page, /switchChamber\("all"\)/);
   assert.match(page, /All India/);
@@ -37,27 +32,31 @@ test("ships the NetaWorth product experience", async () => {
 
 test("ships source links and appropriate data caveats", async () => {
   const [page, about] = await Promise.all([
-    readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/components/HomeExplorer.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/about/page.tsx", import.meta.url), "utf8"),
   ]);
   assert.match(page, /https:\/\/affidavit\.eci\.gov\.in\//);
   assert.match(page, /https:\/\/www\.myneta\.info\//);
   assert.match(about, /self-sworn election affidavit/);
   assert.match(about, /not an independently audited estimate of market wealth/);
-  assert.match(page, /snapshot\?\.meta\.recordCount\?\?4092/);
+  assert.match(page, /snapshot\?\.meta\.recordCount\?\?4084/);
   assert.match(page, /archive\?\.meta\.winnerRecords\?\?17785/);
   assert.match(page, /MyNeta-analyzed records imported from discovered election folders/);
   assert.match(page, /ambiguous same-label winner groups are omitted/);
   assert.doesNotMatch(page, /COMPLETE DATABASE|Every candidate affidavit|ELECTIONS COMPLETE|One seat\. Every election|every source page decoded/i);
 });
 
-test("ships the complete ADR 2025 sitting-MLA appendix", async () => {
-  const snapshot = JSON.parse(await readFile(new URL("../public/data/adr-sitting-mlas-2025.json", import.meta.url), "utf8"));
-  assert.equal(snapshot.meta.recordCount, 4092);
-  assert.equal(snapshot.records.length, 4092);
-  assert.equal(new Set(snapshot.records.map((row) => row.rank)).size, 4092);
-  assert.deepEqual([snapshot.records[0].rank, snapshot.records.at(-1).rank], [1, 4092]);
+test("ships the complete ADR December 2026 sitting-MLA appendix", async () => {
+  const snapshot = JSON.parse(await readFile(new URL("../public/data/adr-sitting-mlas.json", import.meta.url), "utf8"));
+  assert.equal(snapshot.meta.recordCount, 4084);
+  assert.equal(snapshot.records.length, 4084);
+  assert.equal(new Set(snapshot.records.map((row) => row.rank)).size, 4084);
+  assert.deepEqual([snapshot.records[0].rank, snapshot.records.at(-1).rank], [1, 4084]);
   assert.equal(new Set(snapshot.records.map((row) => row.state)).size, 31);
+  // Totals printed in the report's own summary.
+  assert.equal(snapshot.records.filter((row) => row.criminalCases > 0).length, 1868);
+  assert.equal(snapshot.records.filter((row) => row.seriousCriminalCases > 0).length, 1264);
+  assert.equal(snapshot.records.filter((row) => row.gender === "F").length, 401);
   assert.ok(snapshot.records.every((row) => row.name && row.constituency && row.state && row.assets >= 0));
 });
 
@@ -71,8 +70,8 @@ test("ships national two-election wealth comparisons", async () => {
   assert.equal(history.meta.completeElectionPages, 146);
   assert.equal(history.meta.comparisonCount, 10243);
   assert.equal(history.comparisons.length, 10243);
-  assert.equal(history.meta.snapshotMatchCount, 1604);
-  assert.equal(history.meta.profileEligibleSnapshotMatchCount, 1521);
+  assert.equal(history.meta.snapshotMatchCount, 1278);
+  assert.equal(history.meta.profileEligibleSnapshotMatchCount, 1218);
   assert.deepEqual([history.meta.firstYear, history.meta.latestYear], [2004, 2025]);
   assert.ok(history.elections.every((election) => election.complete));
   assert.ok(history.elections.every((election) => election.parsedComparisonCount === election.expectedFromRanks));
@@ -86,7 +85,7 @@ test("ships national two-election wealth comparisons", async () => {
 });
 
 test("ships archive-stitched sitting MLA asset histories", async () => {
-  const snapshot = JSON.parse(await readFile(new URL("../public/data/adr-sitting-mlas-2025.json", import.meta.url), "utf8"));
+  const snapshot = JSON.parse(await readFile(new URL("../public/data/adr-sitting-mlas.json", import.meta.url), "utf8"));
   const histories = JSON.parse(await readFile(new URL("../public/data/sitting-mla-asset-histories.json", import.meta.url), "utf8"));
   assert.ok(histories.meta.assemblyRecords >= 3500);
   assert.ok(histories.meta.assemblyMultiYearRecords >= 1900);
@@ -149,18 +148,15 @@ test("ships the complete sharded candidate-affidavit archive", async () => {
   assert.ok(index.states.some((state) => state.state === "Lok Sabha"));
 });
 
-test("opens people on a dedicated internal profile route", async () => {
-  const [home, person] = await Promise.all([
-    readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
+test("keeps archived candidates on the candidate route, away from search engines", async () => {
+  const [home, person, layout] = await Promise.all([
+    readFile(new URL("../app/components/HomeExplorer.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/person/page.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/person/layout.tsx", import.meta.url), "utf8"),
   ]);
-  assert.match(home, /\/person\?type=current&chamber=assembly&rank=/);
   assert.match(home, /\/person\?type=candidate&election=/);
-  assert.match(person, /CANDIDATE AFFIDAVIT PROFILE/);
-  assert.match(person, /SITTING MLA PROFILE/);
-  assert.match(person, /Declared assets over time/);
-  assert.match(person, /Return to NetaWorth|Database/);
-  assert.match(person, /selectAssetHistory/);
+  assert.doesNotMatch(home, /\/person\?type=current/);
+  assert.match(person, /CANDIDATE AFFIDAVIT/);
   assert.match(person, /Only the selected candidate affidavit is shown/);
-  assert.doesNotMatch(person, /Promise\.all\(elections\.map/);
+  assert.match(layout, /index: false/);
 });

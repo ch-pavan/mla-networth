@@ -62,7 +62,11 @@ const requiredFiles = [
   "404.html",
   "about/index.html",
   "person/index.html",
-  "data/adr-sitting-mlas-2025.json",
+  "mla/index.html",
+  "mla/karnataka/index.html",
+  "mla/karnataka/d-k-shivakumar-kanakapura/index.html",
+  "sitemap.xml",
+  "data/adr-sitting-mlas.json",
   "data/adr-recontest-history.json",
   "data/sitting-mla-asset-histories.json",
   "data/adr-winner-archive.json",
@@ -92,7 +96,8 @@ if (await exists(resolve(outputDirectory, "api"))) {
 const homeHtml = await readFile(resolve(outputDirectory, "index.html"), "utf8");
 for (const expected of [
   "/mla-networth/_next/",
-  "https://ch-pavan.github.io/mla-networth/og.png",
+  // The Pages copy must point search engines at the main site.
+  '<link rel="canonical" href="https://netaworth.vercel.app',
 ]) {
   if (!homeHtml.includes(expected)) {
     throw new Error(`GitHub Pages export is missing ${expected}.`);
@@ -108,7 +113,7 @@ for (const file of staticFiles) {
   if (typeof file !== "string" || !file.endsWith(".js")) continue;
   const contents = await readFile(resolve(outputDirectory, "_next", "static", file), "utf8");
   containsBasePath ||= contents.includes("/mla-networth");
-  containsDataUrl ||= contents.includes("/data/adr-sitting-mlas-2025.json");
+  containsDataUrl ||= contents.includes("/data/adr-sitting-mlas.json");
   if (containsBasePath && containsDataUrl) break;
 }
 

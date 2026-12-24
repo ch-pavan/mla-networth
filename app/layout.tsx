@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { Analytics } from "@vercel/analytics/next";
-import { basePath } from "../lib/public-url";
 import {
   SITE_DESCRIPTION,
   SITE_KEYWORDS,
@@ -12,154 +10,85 @@ import {
 } from "../lib/site";
 import "./globals.css";
 
-async function requestBaseUrl(): Promise<URL> {
-  if (process.env.NEXT_PUBLIC_SITE_URL) {
-    try {
-      return new URL(process.env.NEXT_PUBLIC_SITE_URL);
-    } catch {
-      /* fall through */
-    }
-  }
-
+/** Where this build is hosted; canonical addresses always use SITE_URL instead. */
+function hostedRoot(): URL {
+  let root = new URL(SITE_URL);
   try {
-    const requestHeaders = await headers();
-    const host = (requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host"))
-      ?.split(",")[0]
-      .trim();
-
-    if (host && !host.includes("localhost")) {
-      const forwardedProtocol = requestHeaders.get("x-forwarded-proto")
-        ?.split(",")[0]
-        .trim();
-      const protocol = forwardedProtocol === "http" || forwardedProtocol === "https"
-        ? forwardedProtocol
-        : "https";
-      return new URL(`${protocol}://${host}`);
-    }
+    if (process.env.NEXT_PUBLIC_SITE_URL) root = new URL(process.env.NEXT_PUBLIC_SITE_URL);
   } catch {
-    /* static generation / no request context */
+    /* keep the default */
   }
-
-  return new URL(SITE_URL);
+  if (!root.pathname.endsWith("/")) root.pathname += "/";
+  return root;
 }
 
-export async function generateMetadata(): Promise<Metadata> {
-  const metadataBase = await requestBaseUrl();
-  const pageRoot = new URL(metadataBase);
-  if (!pageRoot.pathname.endsWith("/")) pageRoot.pathname += "/";
-  const socialImage = [{
-    url: new URL("og.png", pageRoot),
-    width: 1731,
-    height: 909,
-    alt: "NetaWorth — declared assets of India’s elected representatives",
-  }];
+const pageRoot = hostedRoot();
+const socialImage = [{
+  url: new URL("og.png", pageRoot),
+  width: 1731,
+  height: 909,
+  alt: "NetaWorth: declared assets of India’s elected representatives",
+}];
 
-  return {
-    metadataBase,
-    title: {
-      default: SITE_TITLE,
-      template: `%s · ${SITE_NAME}`,
-    },
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: SITE_TITLE,
+    template: `%s · ${SITE_NAME}`,
+  },
+  description: SITE_DESCRIPTION,
+  keywords: SITE_KEYWORDS,
+  applicationName: SITE_NAME,
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  category: "politics",
+  icons: {
+    icon: new URL("favicon.svg", pageRoot),
+    shortcut: new URL("favicon.svg", pageRoot),
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_IN",
+    url: absoluteUrl("/"),
+    siteName: SITE_NAME,
+    title: SITE_TITLE,
     description: SITE_DESCRIPTION,
-    keywords: SITE_KEYWORDS,
-    applicationName: SITE_NAME,
-    authors: [{ name: SITE_NAME, url: SITE_URL }],
-    creator: SITE_NAME,
-    publisher: SITE_NAME,
-    category: "politics",
-    alternates: {
-      canonical: "/",
-    },
-    icons: {
-      icon: pageRoot ? new URL("favicon.svg", pageRoot) : `${basePath}/favicon.svg`,
-      shortcut: pageRoot ? new URL("favicon.svg", pageRoot) : `${basePath}/favicon.svg`,
-    },
-    openGraph: {
-      type: "website",
-      locale: "en_IN",
-      url: absoluteUrl("/"),
-      siteName: SITE_NAME,
-      title: SITE_TITLE,
-      description: SITE_DESCRIPTION,
-      images: socialImage,
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: SITE_TITLE,
-      description: SITE_DESCRIPTION,
-      images: socialImage.map((image) => image.url),
-    },
-    robots: {
+    images: socialImage,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: socialImage.map((image) => image.url),
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
       index: true,
       follow: true,
-      googleBot: {
-        index: true,
-        follow: true,
-        "max-image-preview": "large",
-        "max-snippet": -1,
-        "max-video-preview": -1,
-      },
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
     },
-    ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
-      ? {
-          verification: {
-            google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
-          },
-        }
-      : {}),
-  };
-}
-
-function jsonLd() {
-  return {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "WebSite",
-        "@id": `${SITE_URL}/#website`,
-        url: SITE_URL,
-        name: SITE_NAME,
-        description: SITE_DESCRIPTION,
-        inLanguage: "en-IN",
-        publisher: { "@id": `${SITE_URL}/#organization` },
-      },
-      {
-        "@type": "Organization",
-        "@id": `${SITE_URL}/#organization`,
-        name: SITE_NAME,
-        url: SITE_URL,
-        logo: absoluteUrl("/favicon.svg"),
-        description: SITE_DESCRIPTION,
-      },
-      {
-        "@type": "Dataset",
-        "@id": `${SITE_URL}/#dataset`,
-        name: "Indian election affidavit wealth declarations",
-        description: SITE_DESCRIPTION,
-        url: SITE_URL,
-        creator: { "@id": `${SITE_URL}/#organization` },
-        license: "https://creativecommons.org/licenses/by/4.0/",
-        isAccessibleForFree: true,
-        keywords: SITE_KEYWORDS,
-      },
-    ],
-  };
-}
+  },
+  ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? {
+        verification: {
+          google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
+        },
+      }
+    : {}),
+};
 
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const structuredData = jsonLd();
   return (
     <html lang="en-IN">
-      <head>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
-        />
-      </head>
       <body>
         {children}
         <Analytics />

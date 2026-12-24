@@ -43,6 +43,24 @@ async function fetchElection([state, currentYear, folder], attempt = 1) {
   }
 }
 
+// Re-links the saved comparisons to a new sitting-MLA snapshot without refetching MyNeta.
+if (process.argv.includes("--rematch-only")) {
+  const historyFile = "public/data/adr-recontest-history.json";
+  const [saved, current] = await Promise.all(
+    [historyFile, "public/data/adr-sitting-mlas.json"].map(async (file) => JSON.parse(await readFile(file, "utf8"))),
+  );
+  const relinked = attachSnapshotMatches(saved.comparisons, current.records);
+  const ranks = (rows) => new Set(rows.map((row) => row.currentSnapshotRank)).size;
+  const matched = relinked.filter((row) => row.matchedToSnapshot);
+  saved.meta.snapshotMatchCount = ranks(matched);
+  saved.meta.profileEligibleSnapshotMatchCount = ranks(matched.filter((row) => row.eligibleForProfileHistory));
+  saved.meta.snapshotPublished = current.meta.published;
+  saved.comparisons = relinked;
+  await writeFile(historyFile, `${JSON.stringify(saved)}\n`);
+  console.log(JSON.stringify(saved.meta, null, 2));
+  process.exit(0);
+}
+
 const results = [];
 const queue = [...seedElections];
 const scheduledFolders = new Set(seedElections.map(([, , folder]) => folder.toLowerCase()));
@@ -60,7 +78,7 @@ while (queue.length) {
   }
 }
 
-const snapshot = JSON.parse(await readFile("public/data/adr-sitting-mlas-2025.json", "utf8"));
+const snapshot = JSON.parse(await readFile("public/data/adr-sitting-mlas.json", "utf8"));
 const comparisons = attachSnapshotMatches(
   results.flatMap((result) => result.comparisons),
   snapshot.records,

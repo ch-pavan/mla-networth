@@ -22,13 +22,13 @@ The app does not require a database for the public UI.
 
 ## Architecture
 
-Client-rendered Next.js App Router app. Live data is versioned JSON under `public/data/`:
+Next.js App Router app. Every sitting MLA and MP has a static page at `/mla/<state>/<name-seat>`, `/lok-sabha/<state>/<name-seat>` or `/rajya-sabha/<state>/<name>`, built from `data/profiles/`. State and house pages list and link them, and `app/sitemap.ts` lists every address. The home page, map and candidate archive run in the browser and read versioned JSON under `public/data/`:
 
 | File | Contents |
 |---|---|
-| `adr-sitting-mlas-2025.json` | Nationwide sitting-MLA snapshot |
+| `adr-sitting-mlas.json` | Nationwide sitting-MLA snapshot (ADR December 2026 PDF) |
 | `lok-sabha-sitting-mps.json` | Lok Sabha MP snapshot (latest GE winners) |
-| `rajya-sabha-sitting-mps.json` | Rajya Sabha MP snapshot (ADR March 2026 PDF) |
+| `rajya-sabha-sitting-mps.json` | Rajya Sabha MP snapshot (ADR November 2026 PDF, plus matching MyNeta affidavits) |
 | `adr-recontest-history.json` | Affidavit-to-affidavit comparisons |
 | `adr-winner-archive.json` | Assembly constituency winners |
 | `lok-sabha-winner-archive.json` | Lok Sabha winners (2004–2024) |
@@ -69,16 +69,29 @@ CI uses Node 22 on pushes to `main` and on pull requests.
 
 Pushes to `main` deploy both targets (Vercel via Git integration; Pages via `.github/workflows/pages.yml`).
 
-Both builds exclude unfinished Cloudflare D1 routes under `app/api/`. The public UI reads `public/data/`. Canonical metadata uses `NEXT_PUBLIC_SITE_URL` when set, otherwise the host’s production domain.
+Both builds exclude unfinished Cloudflare D1 routes under `app/api/`. The public UI reads `public/data/`. Canonical addresses and the sitemap always use `SITE_URL` in `lib/site.ts`, on both hosts, so search engines treat GitHub Pages as a copy. Change it there if the site moves to its own domain.
 
 ## Data refresh runbook
 
 Read [the data contract](data/README.md) before refreshing. Preserve source attribution and review generated diffs.
 
-Sitting MLAs from a reviewed ADR PDF (needs Python + `pdfplumber`):
+Sitting MLAs and Rajya Sabha MPs from reviewed ADR PDFs (needs Python + `pdfplumber`):
 
 ```bash
-python3 scripts/extract-adr-report.py <path-to-reviewed-report.pdf> public/data/adr-sitting-mlas-2025.json
+python3 scripts/extract-adr-report.py <path-to-reviewed-report.pdf> public/data/adr-sitting-mlas.json
+python3 scripts/extract-adr-rajya-sabha.py <path-to-reviewed-report.pdf> public/data/rajya-sabha-sitting-mps.json
+```
+
+Both extractors stop if the rows differ from the totals printed in the report; update those totals, the page range and the source URL for a new report. Then rebuild everything that depends on the snapshots, in this order:
+
+```bash
+npm run data:rajyasabha:myneta
+npm run data:rajyasabha:enrich
+npm run data:history -- --rematch-only
+npm run data:match-geo
+npm run data:sitting-histories
+npm run data:profiles
+npm run verify
 ```
 
 Candidate and winner archives load the reviewed election manifest. Run candidates before winners:
@@ -119,6 +132,7 @@ Never commit source PDFs/credentials without review. D1 is not part of productio
 | `npm run data:history` | Refresh recontest history |
 | `npm run data:loksabha` | Refresh Lok Sabha candidates, winners, sitting MPs |
 | `npm run data:rajyasabha` | Extract Rajya Sabha sitting MPs from ADR PDF |
+| `npm run data:profiles` | Rebuild the per-person page data |
 | `npm run data:match-geo` | Match assembly constituencies to AC geo |
 | `npm run data:match-pc-geo` | Match Lok Sabha constituencies to PC geo |
 | `npm run data:import` | Import affidavits into SQL seed |

@@ -24,6 +24,7 @@ test("formats lakh, crore, and large crore values consistently",()=>{
   assert.equal(formatCrores(1413),"₹1,413 Cr");
   assert.equal(formatCrores(88540),"₹88,540 Cr");
   assert.equal(formatCrores(126155),"₹1.26 Lakh Cr");
+  assert.equal(formatRupees(17768),"₹17,768");
 });
 
 test("keeps unavailable declaration amounts distinct from zero",()=>{
@@ -33,7 +34,7 @@ test("keeps unavailable declaration amounts distinct from zero",()=>{
   assert.equal(availableMoney(0,"masked"),null);
   assert.equal(availableMoney(0,"missing"),null);
   assert.equal(availableMoney(0,"nil"),0);
-  assert.equal(formatRupees(availableMoney(0,"nil")),"₹0 L");
+  assert.equal(formatRupees(availableMoney(0,"nil")),"₹0");
 });
 
 test("sorts available amounts first without reordering unavailable ties",()=>{

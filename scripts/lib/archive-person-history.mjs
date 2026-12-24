@@ -156,6 +156,63 @@ export function buildSafeAssetTrail(rows, prefer = null) {
   return points;
 }
 
+const STATE_ALIASES = new Map(Object.entries({
+  "jammu kashmir": "jammu and kashmir",
+  orissa: "odisha",
+  uttaranchal: "uttarakhand",
+  pondicherry: "puducherry",
+  "nct of delhi": "delhi",
+  "national capital territory of delhi": "delhi",
+}));
+
+function stateKey(value) {
+  const key = String(value ?? "").toLowerCase().replace(/&/g, "and").replace(/\s+/g, " ").trim();
+  return STATE_ALIASES.get(key) ?? key;
+}
+
+/** Telangana seats were listed under Andhra Pradesh until the 2014 split. */
+function sameStateAtTheTime(row, state) {
+  const [older, current] = [stateKey(row.state), stateKey(state)];
+  return older === current || (current === "telangana" && older === "andhra pradesh" && row.year <= 2014);
+}
+
+/** True when one name appears in the same year with different seats and different assets: more than one person uses it. */
+export function nameIsShared(rows) {
+  const byYear = new Map();
+  for (const row of rows) {
+    if (!byYear.has(row.year)) byYear.set(row.year, []);
+    byYear.get(row.year).push(row);
+  }
+  return [...byYear.values()].some((yearRows) => yearRows.some((left) => yearRows.some((right) => (
+    left.assets !== right.assets
+    && normalizeConstituencyLabel(left.constituency) !== normalizeConstituencyLabel(right.constituency)
+  ))));
+}
+
+/** Older affidavits outside a person's current seat that were checked by hand. */
+const REVIEWED_LINKS = new Set(["modi narendra|gujarat|maninagar|2012"]);
+
+/**
+ * A matching name is not enough to say two affidavits belong to one person.
+ * Keep an older row only when it also has
+ * - the same state and the same seat, or
+ * - the same state and party, a name of three or more words, and no sign that others share the name.
+ * Rajya Sabha members have no seat and may change state, so there the state or the party must match.
+ */
+export function keepProvenRows(rows, { state, constituency, party, chamber }) {
+  const seat = normalizeConstituencyLabel(constituency);
+  const partyKey = String(party ?? "").toLowerCase().trim();
+  const sameParty = (row) => Boolean(partyKey) && String(row.party ?? "").toLowerCase().trim() === partyKey;
+  const shared = nameIsShared(rows);
+  return rows.filter((row) => {
+    if (chamber === "rajya_sabha") return sameStateAtTheTime(row, state) || sameParty(row);
+    if (REVIEWED_LINKS.has(`${normalizeArchiveName(row.name)}|${stateKey(row.state)}|${normalizeConstituencyLabel(row.constituency)}|${row.year}`)) return true;
+    if (!sameStateAtTheTime(row, state)) return false;
+    if (normalizeConstituencyLabel(row.constituency) === seat) return true;
+    return !shared && sameParty(row) && stripHonorifics(archiveNameTokens(row.name)).length >= 3;
+  });
+}
+
 /**
  * Index candidacy-like rows by normalized name.
  * @param {Iterable<object>} rows
@@ -252,7 +309,7 @@ export function buildSittingHistoryEntry({
   candidacyRows,
   normalizeName = normalizeArchiveName,
   chamber = "assembly",
-  fallbackSourceUrl = "https://adrindia.org/sites/default/files/All_India_Sitting_MLAs_Report_2025_English.pdf",
+  fallbackSourceUrl = "https://adrindia.org/sites/default/files/Analysis_of_Sitting_MLAs_from_28_State_Assemblies_and_3_Union_Territories_of_India_2026_English.pdf",
 }) {
   const normalizedName = normalizeName(snapshotRecord.name);
   // candidacyRows may include abbreviated given-name variants of the same person.

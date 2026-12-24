@@ -8,7 +8,7 @@ import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
 const geoDir = path.join(root, "public/data/geo");
-const snapshotPath = path.join(root, "public/data/adr-sitting-mlas-2025.json");
+const snapshotPath = path.join(root, "public/data/adr-sitting-mlas.json");
 const indexPath = path.join(geoDir, "ac-index.json");
 const outPath = path.join(geoDir, "constituency-matches.json");
 
@@ -167,7 +167,7 @@ const matched = Object.values(coverage).reduce((a, c) => a + c.matched, 0);
 
 const meta = {
   generatedAt: new Date().toISOString(),
-  snapshot: "adr-sitting-mlas-2025.json",
+  snapshot: "adr-sitting-mlas.json",
   total,
   matched,
   matchRate: total ? +(matched / total).toFixed(3) : 0,

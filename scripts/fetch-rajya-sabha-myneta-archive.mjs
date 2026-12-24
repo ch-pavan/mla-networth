@@ -52,6 +52,8 @@ function parseSummaryRows(html) {
       normalizedName: normalizeArchiveName(name),
       constituency,
       party,
+      criminalCases: Number((decodeMynetaCell(cells[4]).match(/\d+/) ?? [0])[0]),
+      education: decodeMynetaCell(cells[5]),
       assets: assets.value,
       assetsStatus: assets.status,
       liabilities: liabilities.value,

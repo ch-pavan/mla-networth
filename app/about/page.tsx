@@ -1,18 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { pageMetadata } from "../../lib/page-metadata";
 
-export const metadata: Metadata = {
-  title: "About & methodology",
+export const metadata: Metadata = pageMetadata({
+  title: "About and methodology",
   description:
     "How NetaWorth sources election affidavits from ECI, ADR and MyNeta, connects sitting MLA and MP wealth records, and handles corrections.",
-  alternates: { canonical: "/about" },
-  openGraph: {
-    title: "About NetaWorth — methodology and sources",
-    description:
-      "How NetaWorth sources election affidavits from ECI, ADR and MyNeta and connects sitting MLA and MP wealth records.",
-    url: "/about",
-  },
-};
+  path: "/about",
+});
 
 export default function AboutPage() {
   return (
@@ -42,7 +37,7 @@ export default function AboutPage() {
           <section id="data">
             <span>01 / DATA</span><h2>What the figures mean</h2>
             <p>Every financial figure is transcribed from a candidate&apos;s self-sworn election affidavit. “Net worth” means declared total assets minus declared liabilities. It is not an independently audited estimate of market wealth.</p>
-            <p>The current index is based on the ADR 2025 sitting-MLA appendix. Historical comparisons and election archives are derived from published MyNeta records, with Election Commission affidavits treated as the primary source for verification.</p>
+            <p>Sitting MLAs come from ADR’s December 2026 report, Rajya Sabha MPs from its November 2026 report, and Lok Sabha MPs are the winners of the 2024 general election. Historical comparisons and election archives are derived from published MyNeta records, with Election Commission affidavits treated as the primary source for verification.</p>
           </section>
           <section id="methodology">
             <span>02 / METHODOLOGY</span><h2>How records are connected</h2>
