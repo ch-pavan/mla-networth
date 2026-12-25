@@ -9,6 +9,7 @@ import {
   absoluteUrl,
 } from "../lib/site";
 import { publicUrl } from "../lib/public-url";
+import GoogleAnalytics from "./components/GoogleAnalytics";
 import "./globals.css";
 
 const socialImage = [{
@@ -82,6 +83,7 @@ export default function RootLayout({
       <body>
         {children}
         <Analytics />
+        <GoogleAnalytics />
       </body>
     </html>
   );
