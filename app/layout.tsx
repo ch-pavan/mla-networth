@@ -8,23 +8,11 @@ import {
   SITE_URL,
   absoluteUrl,
 } from "../lib/site";
+import { publicUrl } from "../lib/public-url";
 import "./globals.css";
 
-/** Where this build is hosted; canonical addresses always use SITE_URL instead. */
-function hostedRoot(): URL {
-  let root = new URL(SITE_URL);
-  try {
-    if (process.env.NEXT_PUBLIC_SITE_URL) root = new URL(process.env.NEXT_PUBLIC_SITE_URL);
-  } catch {
-    /* keep the default */
-  }
-  if (!root.pathname.endsWith("/")) root.pathname += "/";
-  return root;
-}
-
-const pageRoot = hostedRoot();
 const socialImage = [{
-  url: new URL("og.png", pageRoot),
+  url: absoluteUrl("/og.png"),
   width: 1200,
   height: 630,
   alt: "NetaWorth: declared assets of India’s elected representatives",
@@ -45,8 +33,8 @@ export const metadata: Metadata = {
   category: "politics",
   icons: {
     icon: [
-      { url: new URL("favicon.ico", pageRoot), sizes: "48x48" },
-      { url: new URL("favicon.svg", pageRoot), type: "image/svg+xml" },
+      { url: publicUrl("/favicon.ico"), sizes: "48x48" },
+      { url: publicUrl("/favicon.svg?v=2"), type: "image/svg+xml" },
     ],
   },
   openGraph: {

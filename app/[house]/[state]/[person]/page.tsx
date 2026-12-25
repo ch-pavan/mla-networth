@@ -89,7 +89,8 @@ export default async function PersonPage({ params }: Props) {
             "@type": "ProfilePage",
             "@id": absoluteUrl(url),
             url: absoluteUrl(url),
-            dateModified: source.published.length > 4 ? source.published : undefined,
+            // Google rejects a date without a time and time zone here.
+            dateModified: source.published.length > 4 ? `${source.published}T00:00:00+05:30` : undefined,
             mainEntity: { "@type": "Person", name: person.name, jobTitle: HOUSES[house].member, affiliation: { "@type": "Organization", name: person.party }, workLocation: { "@type": "Place", name: seat ? `${seat}, ${state}` : state } },
           },
         ]} />

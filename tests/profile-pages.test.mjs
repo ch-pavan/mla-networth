@@ -83,3 +83,10 @@ test("an older affidavit needs more than a matching name", () => {
     row("Anumula Revanth Reddy", 2019, "Andhra Pradesh", "KODANGAL", "INC", 5),
   ], telangana), [2009]);
 });
+
+test("profile pages give Google a full date and time", async () => {
+  const { sources } = await json("data/profiles/index.json");
+  for (const { published } of Object.values(sources)) assert.match(published, /^\d{4}(-\d{2}-\d{2})?$/);
+  const page = await readFile(new URL("app/[house]/[state]/[person]/page.tsx", root), "utf8");
+  assert.match(page, /dateModified: .*`\$\{source\.published\}T00:00:00\+05:30`/);
+});
