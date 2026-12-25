@@ -90,3 +90,18 @@ test("profile pages give Google a full date and time", async () => {
   const page = await readFile(new URL("app/[house]/[state]/[person]/page.tsx", root), "utf8");
   assert.match(page, /dateModified: .*`\$\{source\.published\}T00:00:00\+05:30`/);
 });
+
+test("every member in the Hindi states has a Hindi name, seat and party", async () => {
+  const { names, seats } = await json("data/hi/names.json");
+  const states = await json("data/hi/states.json");
+  const parties = await readFile(new URL("lib/hindi.ts", root), "utf8");
+  const hindi = /^[^A-Za-z,]*[\u0900-\u097f][^A-Za-z,]*$/;
+  for (const { house, slug } of (await json("data/profiles/index.json")).states) {
+    if (!(slug in states)) continue;
+    for (const { name, constituency, party } of (await json(`data/profiles/${house}/${slug}.json`)).people) {
+      assert.match(names[name] ?? "", hindi, `${name} needs a Hindi name; run python3 scripts/build-hindi-names.py`);
+      if (constituency) assert.match(seats[constituency] ?? "", hindi, `${constituency} needs a Hindi name`);
+      assert.ok(parties.includes(`${JSON.stringify(party)}: `) || parties.includes(`  ${party}: `), `${party} needs a Hindi name`);
+    }
+  }
+});

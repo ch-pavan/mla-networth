@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumb, JsonLd, SiteFooter, SiteHeader } from "../../../components/SiteChrome";
 import { declaredNetWorth, formatRupees as money } from "../../../../lib/format-money";
+import { HINDI_STATES, isNameChecked, languageLinks } from "../../../../lib/hindi";
 import { breadcrumbs, pageMetadata } from "../../../../lib/page-metadata";
 import {
   HOUSES, HOUSE_SEGMENTS, exactRupees, houseSource, isHouse, loadState, longDate, moneyPhrase, roleLine, seatName, statesFor,
@@ -32,10 +33,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const found = await findPerson(path);
   if (!found) return {};
   const { house, person, state } = found;
+  const address = `/${path.house}/${path.state}/${path.person}`;
   return pageMetadata({
     title: `${person.name} net worth: ${money(person.assets)} assets declared in ${person.year}`,
     description: `${person.name} (${person.party}), ${roleLine(house, person, state)}, ${moneyPhrase(person)} in the ${person.year} affidavit. See past declarations, cases and education.`,
-    path: `/${path.house}/${path.state}/${path.person}`,
+    path: address,
+    languages: path.state in HINDI_STATES && isNameChecked(person.name) ? languageLinks(address) : undefined,
   });
 }
 

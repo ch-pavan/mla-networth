@@ -3,12 +3,13 @@ import Link from "next/link";
 import HomeExplorer from "./components/HomeExplorer";
 import { JsonLd } from "./components/SiteChrome";
 import { loadHomeSnapshot } from "../lib/home-snapshot";
+import { languageLinks } from "../lib/hindi";
 import { pageMetadata } from "../lib/page-metadata";
 import { HOUSES, HOUSE_SEGMENTS, houseSource, statesFor } from "../lib/profiles";
 import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_TITLE, SITE_URL, absoluteUrl } from "../lib/site";
 
 export const metadata: Metadata = {
-  ...pageMetadata({ title: SITE_TITLE, description: SITE_DESCRIPTION, path: "/" }),
+  ...pageMetadata({ title: SITE_TITLE, description: SITE_DESCRIPTION, path: "/", languages: languageLinks("/") }),
   title: { absolute: SITE_TITLE },
 };
 

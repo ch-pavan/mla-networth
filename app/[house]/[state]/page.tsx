@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import PeopleTable from "../../components/PeopleTable";
 import { Breadcrumb, JsonLd, SiteFooter, SiteHeader } from "../../components/SiteChrome";
 import { formatRupees } from "../../../lib/format-money";
+import { HINDI_STATES, languageLinks } from "../../../lib/hindi";
 import { breadcrumbs, pageMetadata } from "../../../lib/page-metadata";
 import { HOUSES, HOUSE_SEGMENTS, houseSource, isHouse, loadState, statesFor } from "../../../lib/profiles";
 
@@ -27,6 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       : `${file.state} ${HOUSES[house].member}: declared assets`,
     description: `Declared assets, liabilities and criminal cases of ${file.people.length} ${plural} from ${file.state}, from their election affidavits. Highest: ${richest.name} with ${formatRupees(richest.assets)}.`,
     path: `/${house}/${slug}`,
+    languages: slug in HINDI_STATES ? languageLinks(`/${house}/${slug}`) : undefined,
   });
 }
 

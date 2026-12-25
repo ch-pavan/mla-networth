@@ -10,6 +10,7 @@ import {
 } from "../lib/site";
 import { publicUrl } from "../lib/public-url";
 import GoogleAnalytics from "./components/GoogleAnalytics";
+import { OpenInHindi } from "./components/HindiSwitch";
 import "./globals.css";
 
 const socialImage = [{
@@ -81,6 +82,7 @@ export default function RootLayout({
   return (
     <html lang="en-IN">
       <body>
+        <OpenInHindi />
         {children}
         <Analytics />
         <GoogleAnalytics />
