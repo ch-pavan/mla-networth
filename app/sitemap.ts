@@ -6,7 +6,7 @@ import { absoluteUrl } from "../lib/site";
 export const dynamic = "force-static";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const entries: MetadataRoute.Sitemap = ["/", "/map", "/about", "/hi"].map((path) => ({ url: absoluteUrl(path) }));
+  const entries: MetadataRoute.Sitemap = ["/", "/richest-politicians-in-india", "/average-net-worth-of-mla-and-mp", "/map", "/about", "/hi"].map((path) => ({ url: absoluteUrl(path) }));
   for (const house of HOUSE_SEGMENTS) {
     const { published } = houseSource(house);
     const lastModified = published.length > 4 ? published : undefined;

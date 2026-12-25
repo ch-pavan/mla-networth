@@ -58,7 +58,7 @@ export default async function HousePage({ params }: Props) {
             ))}
           </ul>
         </section>
-        <section className="listSection"><h2>Top {TOP}</h2><PeopleTable house={house} rows={rows} showState /></section>
+        <section className="listSection"><h2>Top {TOP}</h2><PeopleTable house={house} rows={rows} showState /><p className="listNote">See also the <Link href="/richest-politicians-in-india">100 richest politicians in India</Link> and the <Link href="/average-net-worth-of-mla-and-mp">average net worth of an MLA and MP</Link>.</p></section>
       </main>
       <SiteFooter /></>
   );

@@ -23,7 +23,7 @@ export function SiteFooter() {
     <footer>
       <PageLink className="brand" href="/"><Brand /></PageLink>
       <p>Figures are self-declared in election affidavits, not audited wealth.</p>
-      <nav aria-label="Project information"><Link href="/about#data">Data</Link><Link href="/about#methodology">Methodology</Link><Link href="/about#corrections">Corrections</Link><Link href="/about">About</Link></nav>
+      <nav aria-label="Project information"><Link href="/richest-politicians-in-india">Richest politicians</Link><Link href="/average-net-worth-of-mla-and-mp">Average net worth</Link><Link href="/about#data">Data</Link><Link href="/about#methodology">Methodology</Link><Link href="/about#corrections">Corrections</Link><Link href="/about">About</Link></nav>
       <small><a href="https://github.com/ch-pavan/mla-networth" target="_blank" rel="noreferrer">Open source</a></small>
     </footer>
   );

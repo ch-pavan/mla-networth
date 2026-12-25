@@ -52,6 +52,10 @@ export default async function Home() {
       <JsonLd graph={siteGraph} />
       <section id="browse" className="section browse">
         <div className="sectionHead"><div><h2>Browse by state</h2><p>Every MLA and MP has a page with declared assets, liabilities, cases and past affidavits.</p></div></div>
+        <ul className="stateLinks browseLists">
+          <li><Link href="/richest-politicians-in-india">Richest politicians in India</Link><span>The top 100 MLAs and MPs in one list</span></li>
+          <li><Link href="/average-net-worth-of-mla-and-mp">Average net worth of an MLA and MP</Link><span>By house, state and party</span></li>
+        </ul>
         <div className="browseGrid">
           {HOUSE_SEGMENTS.map((house) => (
             <div key={house}>
